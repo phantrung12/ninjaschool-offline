@@ -1,0 +1,134 @@
+{
+  "mapId": 17,
+  "mapName": "Làng Sanzu",
+  "tileId": 1,
+  "bgId": 0,
+  "typeMap": 0,
+  "zoneId": 0,
+  "spawnX": 372,
+  "spawnY": 288,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 216,
+      "maxX": 24,
+      "maxY": 264,
+      "targetMapId": 16,
+      "targetX": 915,
+      "targetY": 168
+    },
+    {
+      "index": 1,
+      "minX": 1656,
+      "minY": 96,
+      "maxX": 1680,
+      "maxY": 144,
+      "targetMapId": 18,
+      "targetX": 45,
+      "targetY": 432
+    }
+  ],
+  "mobs": [],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 1068,
+      "y": 240,
+      "templateId": 26
+    },
+    {
+      "status": 1,
+      "x": 372,
+      "y": 288,
+      "templateId": 22
+    },
+    {
+      "status": 1,
+      "x": 660,
+      "y": 264,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 1164,
+      "y": 240,
+      "templateId": 6
+    },
+    {
+      "status": 1,
+      "x": 1332,
+      "y": 240,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 252,
+      "y": 264,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 876,
+      "y": 240,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 180,
+      "y": 264,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 348,
+      "y": 288,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 612,
+      "y": 288,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 1260,
+      "y": 240,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 1548,
+      "y": 192,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 732,
+      "y": 240,
+      "templateId": 24
+    },
+    {
+      "status": 1,
+      "x": 972,
+      "y": 240,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 132,
+      "y": 264,
+      "templateId": 8
+    },
+    {
+      "status": 1,
+      "x": 1452,
+      "y": 264,
+      "templateId": 8
+    }
+  ],
+  "bgItemName": "Làng Sanzu",
+  "stands": []
+}

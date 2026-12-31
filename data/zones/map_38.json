@@ -1,0 +1,207 @@
+{
+  "mapId": 38,
+  "mapName": "Làng Chakumi",
+  "tileId": 2,
+  "bgId": 4,
+  "typeMap": 0,
+  "zoneId": 0,
+  "spawnX": 400,
+  "spawnY": 336,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 264,
+      "maxX": 24,
+      "maxY": 288,
+      "targetMapId": 67,
+      "targetX": 685,
+      "targetY": 816
+    },
+    {
+      "index": 1,
+      "minX": 1896,
+      "minY": 264,
+      "maxX": 1920,
+      "maxY": 288,
+      "targetMapId": 68,
+      "targetX": 45,
+      "targetY": 672
+    }
+  ],
+  "mobs": [
+    {
+      "mobId": 0,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 200000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1500,
+      "y": 240,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 1,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 300000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1260,
+      "y": 240,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 2,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 400000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1236,
+      "y": 240,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 3,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 200000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1212,
+      "y": 240,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    }
+  ],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 780,
+      "y": 312,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 1620,
+      "y": 288,
+      "templateId": 26
+    },
+    {
+      "status": 1,
+      "x": 1836,
+      "y": 288,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 900,
+      "y": 312,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 1020,
+      "y": 312,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 348,
+      "y": 264,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 252,
+      "y": 192,
+      "templateId": 20
+    },
+    {
+      "status": 1,
+      "x": 372,
+      "y": 336,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 972,
+      "y": 192,
+      "templateId": 24
+    },
+    {
+      "status": 1,
+      "x": 828,
+      "y": 192,
+      "templateId": 6
+    },
+    {
+      "status": 1,
+      "x": 1188,
+      "y": 192,
+      "templateId": 13
+    },
+    {
+      "status": 15,
+      "x": 156,
+      "y": 192,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 564,
+      "y": 336,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 1380,
+      "y": 240,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 1740,
+      "y": 288,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 708,
+      "y": 144,
+      "templateId": 31
+    }
+  ],
+  "bgItemName": "Làng Chakumi",
+  "stands": []
+}

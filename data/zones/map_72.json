@@ -1,0 +1,243 @@
+{
+  "mapId": 72,
+  "mapName": "Trường Ookaza",
+  "tileId": 2,
+  "bgId": 7,
+  "typeMap": 0,
+  "zoneId": 0,
+  "spawnX": 1620,
+  "spawnY": 672,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 408,
+      "maxX": 24,
+      "maxY": 432,
+      "targetMapId": 71,
+      "targetX": 1635,
+      "targetY": 432
+    },
+    {
+      "index": 1,
+      "minX": 1728,
+      "minY": 684,
+      "maxX": 1776,
+      "maxY": 696,
+      "targetMapId": 39,
+      "targetX": 1771,
+      "targetY": 72
+    }
+  ],
+  "mobs": [
+    {
+      "mobId": 0,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 228,
+      "y": 432,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 1,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 156,
+      "y": 672,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 2,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 108,
+      "y": 672,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 3,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 180,
+      "y": 672,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 4,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 252,
+      "y": 672,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    }
+  ],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 1332,
+      "y": 552,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 420,
+      "y": 216,
+      "templateId": 2
+    },
+    {
+      "status": 1,
+      "x": 1668,
+      "y": 672,
+      "templateId": 8
+    },
+    {
+      "status": 1,
+      "x": 1476,
+      "y": 672,
+      "templateId": 30
+    },
+    {
+      "status": 1,
+      "x": 420,
+      "y": 432,
+      "templateId": 8
+    },
+    {
+      "status": 1,
+      "x": 1140,
+      "y": 672,
+      "templateId": 1
+    },
+    {
+      "status": 1,
+      "x": 1548,
+      "y": 216,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 852,
+      "y": 648,
+      "templateId": 10
+    },
+    {
+      "status": 1,
+      "x": 852,
+      "y": 216,
+      "templateId": 0
+    },
+    {
+      "status": 1,
+      "x": 84,
+      "y": 432,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 1812,
+      "y": 672,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 1884,
+      "y": 384,
+      "templateId": 26
+    },
+    {
+      "status": 1,
+      "x": 1188,
+      "y": 552,
+      "templateId": 28
+    },
+    {
+      "status": 1,
+      "x": 396,
+      "y": 672,
+      "templateId": 25
+    },
+    {
+      "status": 1,
+      "x": 516,
+      "y": 672,
+      "templateId": 32
+    },
+    {
+      "status": 1,
+      "x": 1356,
+      "y": 672,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 1500,
+      "y": 552,
+      "templateId": 33
+    },
+    {
+      "status": 1,
+      "x": 1308,
+      "y": 216,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 1428,
+      "y": 216,
+      "templateId": 24
+    }
+  ],
+  "bgItemName": "Trường Ookaza",
+  "stands": []
+}

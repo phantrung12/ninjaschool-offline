@@ -1,0 +1,140 @@
+{
+  "mapId": 32,
+  "mapName": "Làng chài",
+  "tileId": 2,
+  "bgId": 6,
+  "typeMap": 0,
+  "zoneId": 0,
+  "spawnX": 2500,
+  "spawnY": 384,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 360,
+      "maxX": 24,
+      "maxY": 384,
+      "targetMapId": 31,
+      "targetX": 2355,
+      "targetY": 264
+    },
+    {
+      "index": 1,
+      "minX": 2760,
+      "minY": 408,
+      "maxX": 2784,
+      "maxY": 432,
+      "targetMapId": 61,
+      "targetX": 45,
+      "targetY": 192
+    }
+  ],
+  "mobs": [],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 2460,
+      "y": 384,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 2124,
+      "y": 336,
+      "templateId": 18
+    },
+    {
+      "status": 1,
+      "x": 876,
+      "y": 336,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 1212,
+      "y": 384,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 1548,
+      "y": 216,
+      "templateId": 6
+    },
+    {
+      "status": 1,
+      "x": 1188,
+      "y": 288,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 204,
+      "y": 384,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 1548,
+      "y": 360,
+      "templateId": 24
+    },
+    {
+      "status": 1,
+      "x": 2604,
+      "y": 408,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 1860,
+      "y": 384,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 348,
+      "y": 384,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 1860,
+      "y": 168,
+      "templateId": 26
+    },
+    {
+      "status": 15,
+      "x": 636,
+      "y": 168,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 1308,
+      "y": 96,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 1716,
+      "y": 384,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 2388,
+      "y": 384,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 276,
+      "y": 384,
+      "templateId": 31
+    }
+  ],
+  "bgItemName": "Làng chài",
+  "stands": []
+}

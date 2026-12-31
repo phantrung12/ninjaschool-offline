@@ -1,0 +1,189 @@
+{
+  "mapId": 10,
+  "mapName": "Làng Kojin",
+  "tileId": 1,
+  "bgId": 0,
+  "typeMap": 0,
+  "zoneId": 0,
+  "spawnX": 109,
+  "spawnY": 264,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 240,
+      "maxX": 24,
+      "maxY": 264,
+      "targetMapId": 9,
+      "targetX": 1875,
+      "targetY": 264
+    },
+    {
+      "index": 1,
+      "minX": 1632,
+      "minY": 300,
+      "maxX": 1680,
+      "maxY": 312,
+      "targetMapId": 11,
+      "targetX": 892,
+      "targetY": 72
+    }
+  ],
+  "mobs": [
+    {
+      "mobId": 0,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 400000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 540,
+      "y": 264,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 1,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 400000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 468,
+      "y": 288,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 2,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 300000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 420,
+      "y": 288,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    }
+  ],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 1116,
+      "y": 120,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 1284,
+      "y": 120,
+      "templateId": 6
+    },
+    {
+      "status": 1,
+      "x": 1740,
+      "y": 216,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 732,
+      "y": 288,
+      "templateId": 19
+    },
+    {
+      "status": 1,
+      "x": 84,
+      "y": 264,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 1044,
+      "y": 216,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 1500,
+      "y": 216,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 396,
+      "y": 192,
+      "templateId": 26
+    },
+    {
+      "status": 1,
+      "x": 1140,
+      "y": 216,
+      "templateId": 24
+    },
+    {
+      "status": 1,
+      "x": 1236,
+      "y": 216,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 228,
+      "y": 288,
+      "templateId": 13
+    },
+    {
+      "status": 15,
+      "x": 324,
+      "y": 96,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 564,
+      "y": 168,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 1452,
+      "y": 120,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 1572,
+      "y": 264,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 876,
+      "y": 168,
+      "templateId": 31
+    }
+  ],
+  "bgItemName": "Làng Kojin",
+  "stands": []
+}

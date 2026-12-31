@@ -1,0 +1,23 @@
+{
+  "mapId": 0,
+  "mapName": "Nhà thi đấu Haruna",
+  "tileId": 2,
+  "bgId": 4,
+  "typeMap": 1,
+  "zoneId": 0,
+  "spawnX": 180,
+  "spawnY": 48,
+  "portals": [],
+  "mobs": [],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 1000,
+      "y": 240,
+      "templateId": 11
+    }
+  ],
+  "bgItemName": "Nhà thi đấu Haruna",
+  "stands": []
+}

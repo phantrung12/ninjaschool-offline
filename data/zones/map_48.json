@@ -1,0 +1,201 @@
+{
+  "mapId": 48,
+  "mapName": "Làng Oshin",
+  "tileId": 3,
+  "bgId": 12,
+  "typeMap": 0,
+  "zoneId": 0,
+  "spawnX": 179,
+  "spawnY": 456,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 408,
+      "maxX": 24,
+      "maxY": 432,
+      "targetMapId": 47,
+      "targetX": 2355,
+      "targetY": 384
+    },
+    {
+      "index": 1,
+      "minX": 2880,
+      "minY": 312,
+      "maxX": 2904,
+      "maxY": 336,
+      "targetMapId": 50,
+      "targetX": 45,
+      "targetY": 480
+    }
+  ],
+  "mobs": [
+    {
+      "mobId": 0,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 732,
+      "y": 456,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 1,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 708,
+      "y": 456,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 2,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 804,
+      "y": 408,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 3,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 780,
+      "y": 432,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    }
+  ],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 396,
+      "y": 264,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 780,
+      "y": 264,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 1020,
+      "y": 264,
+      "templateId": 23
+    },
+    {
+      "status": 1,
+      "x": 1260,
+      "y": 360,
+      "templateId": 6
+    },
+    {
+      "status": 1,
+      "x": 108,
+      "y": 432,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 2172,
+      "y": 384,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 228,
+      "y": 408,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 2412,
+      "y": 456,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 1284,
+      "y": 240,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 2052,
+      "y": 384,
+      "templateId": 26
+    },
+    {
+      "status": 15,
+      "x": 2340,
+      "y": 456,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 1884,
+      "y": 456,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 1428,
+      "y": 360,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 708,
+      "y": 168,
+      "templateId": 31
+    },
+    {
+      "status": 15,
+      "x": 156,
+      "y": 432,
+      "templateId": 31
+    }
+  ],
+  "bgItemName": "Làng Oshin",
+  "stands": []
+}

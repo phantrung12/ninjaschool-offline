@@ -1,0 +1,213 @@
+{
+  "mapId": 1,
+  "mapName": "Trường Hirosaki",
+  "tileId": 1,
+  "bgId": 0,
+  "typeMap": 0,
+  "zoneId": 0,
+  "spawnX": 200,
+  "spawnY": 384,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 360,
+      "maxX": 24,
+      "maxY": 384,
+      "targetMapId": 2,
+      "targetX": 1395,
+      "targetY": 216
+    },
+    {
+      "index": 1,
+      "minX": 1896,
+      "minY": 336,
+      "maxX": 1920,
+      "maxY": 360,
+      "targetMapId": 3,
+      "targetX": 45,
+      "targetY": 288
+    }
+  ],
+  "mobs": [
+    {
+      "mobId": 0,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1620,
+      "y": 360,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 1,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1572,
+      "y": 408,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 2,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1524,
+      "y": 408,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 3,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1500,
+      "y": 408,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    }
+  ],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 828,
+      "y": 312,
+      "templateId": 9
+    },
+    {
+      "status": 1,
+      "x": 444,
+      "y": 408,
+      "templateId": 1
+    },
+    {
+      "status": 1,
+      "x": 1212,
+      "y": 408,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 1788,
+      "y": 360,
+      "templateId": 8
+    },
+    {
+      "status": 1,
+      "x": 156,
+      "y": 384,
+      "templateId": 8
+    },
+    {
+      "status": 1,
+      "x": 1044,
+      "y": 408,
+      "templateId": 2
+    },
+    {
+      "status": 1,
+      "x": 1188,
+      "y": 288,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 612,
+      "y": 408,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 612,
+      "y": 288,
+      "templateId": 0
+    },
+    {
+      "status": 1,
+      "x": 60,
+      "y": 384,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 1452,
+      "y": 408,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 372,
+      "y": 288,
+      "templateId": 24
+    },
+    {
+      "status": 1,
+      "x": 204,
+      "y": 192,
+      "templateId": 26
+    },
+    {
+      "status": 1,
+      "x": 300,
+      "y": 192,
+      "templateId": 28
+    },
+    {
+      "status": 1,
+      "x": 1716,
+      "y": 360,
+      "templateId": 25
+    },
+    {
+      "status": 1,
+      "x": 1380,
+      "y": 288,
+      "templateId": 32
+    },
+    {
+      "status": 1,
+      "x": 1092,
+      "y": 168,
+      "templateId": 33
+    }
+  ],
+  "bgItemName": "Trường Hirosaki",
+  "stands": []
+}

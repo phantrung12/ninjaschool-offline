@@ -1,0 +1,2081 @@
+{
+  "quests": [
+    {
+      "taskId": 0,
+      "minLevel": 1,
+      "title": "Làm quen Làng Tone",
+      "detail": "Hãy đi gặp các NPC quan trọng trong Làng Tone rồi quay lại gặp Tajima.",
+      "giverNpcId": 12,
+      "rewardExp": 300,
+      "rewardYen": 1000,
+      "rewardXu": 500,
+      "rewardLuong": 2,
+      "rewardItemId": 194,
+      "steps": [
+        {
+          "description": "Nói chuyện với Kiriko (Dược phẩm)",
+          "kind": "talk",
+          "npcId": 3,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Nói chuyện với Tabemono (Thức ăn)",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Nói chuyện với Kenshinto (Thợ rèn)",
+          "kind": "talk",
+          "npcId": 6,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Nói chuyện với Okanechan (Ngân khố)",
+          "kind": "talk",
+          "npcId": 24,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Nói chuyện với Kamakura (Rương đồ)",
+          "kind": "talk",
+          "npcId": 5,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Nói chuyện với Umayaki (Xe ngựa)",
+          "kind": "talk",
+          "npcId": 7,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Quay về báo cáo trưởng làng Tajima",
+          "kind": "talk",
+          "npcId": 12,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 1,
+      "minLevel": 1,
+      "title": "Kiến thức Làng Tone",
+      "detail": "Nói chuyện và trả lời Tabemono để nhận lương thực khởi hành, sau đó quay lại gặp Tajima.",
+      "giverNpcId": 12,
+      "rewardExp": 450,
+      "rewardYen": 1200,
+      "rewardXu": 500,
+      "rewardLuong": 2,
+      "rewardItemId": 23,
+      "steps": [
+        {
+          "description": "Gặp Tabemono nhận cơm nắm",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Quay về báo cáo Tajima",
+          "kind": "talk",
+          "npcId": 12,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 2,
+      "minLevel": 1,
+      "title": "Lần đầu dùng kiếm",
+      "detail": "Trang bị Kiếm Gỗ (194) và đánh 5 Bù nhìn trong Làng Tone.",
+      "giverNpcId": 12,
+      "rewardExp": 700,
+      "rewardYen": 1500,
+      "rewardXu": 1000,
+      "rewardLuong": 2,
+      "rewardItemId": 0,
+      "steps": [
+        {
+          "description": "Trang bị Kiếm Gỗ",
+          "kind": "equip",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1,
+          "itemTemplateId": 194
+        },
+        {
+          "description": "Đánh Bù nhìn tại Làng Tone: ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 0,
+          "mapId": 22,
+          "targetCount": 5
+        },
+        {
+          "description": "Quay về báo cáo Tajima",
+          "kind": "talk",
+          "npcId": 12,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 3,
+      "minLevel": 1,
+      "title": "Diệt sên trừ cóc",
+      "detail": "Gặp Tabemono nhận cơm nắm, sử dụng thức ăn rồi ra Vách Ichidai (#23) diệt Ốc sên và Cóc xanh.",
+      "giverNpcId": 12,
+      "rewardExp": 1000,
+      "rewardYen": 2000,
+      "rewardXu": 1500,
+      "rewardLuong": 3,
+      "rewardItemId": 1,
+      "steps": [
+        {
+          "description": "Gặp Tabemono mua/nhận cơm nắm",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Sử dụng thức ăn (Cơm nắm)",
+          "kind": "eat",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Đánh Ốc sên tại Vách Ichidai (#23): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 1,
+          "mapId": 23,
+          "targetCount": 5
+        },
+        {
+          "description": "Đánh Cóc xanh tại Vách Ichidai (#23): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 2,
+          "mapId": 23,
+          "targetCount": 5
+        },
+        {
+          "description": "Quay về báo cáo Tajima",
+          "kind": "talk",
+          "npcId": 12,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 4,
+      "minLevel": 5,
+      "title": "Vật liệu tạo giáp",
+      "detail": "Đạt cấp 5, đánh Nhím đá (#21) nhặt Lông nhím và Thỏ xám (#23) nhặt Da thỏ.",
+      "giverNpcId": 12,
+      "rewardExp": 1500,
+      "rewardYen": 2500,
+      "rewardXu": 2000,
+      "rewardLuong": 3,
+      "rewardItemId": 13,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Thu thập Lông nhím tại Đồi Fumimen (#21): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 3,
+          "mapId": 21,
+          "targetCount": 8,
+          "itemTemplateId": 209
+        },
+        {
+          "description": "Thu thập Da thỏ tại Vách Ichidai (#23): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 4,
+          "mapId": 23,
+          "targetCount": 8,
+          "itemTemplateId": 210
+        },
+        {
+          "description": "Báo cáo với trưởng làng Tajima",
+          "kind": "talk",
+          "npcId": 12,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 5,
+      "minLevel": 6,
+      "title": "Hái thuốc cứu người",
+      "detail": "Đạt cấp 6, đến Thác Kitajima (#6) đánh Thảo dược thu thập Bông thảo dược cho Kiriko.",
+      "giverNpcId": 3,
+      "rewardExp": 2000,
+      "rewardYen": 3000,
+      "rewardXu": 2500,
+      "rewardLuong": 3,
+      "rewardItemId": 14,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Thu thập Bông thảo dược tại Thác Kitajima (#6): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 54,
+          "mapId": 6,
+          "targetCount": 10,
+          "itemTemplateId": 211
+        },
+        {
+          "description": "Tìm Kiriko báo cáo",
+          "kind": "talk",
+          "npcId": 3,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 6,
+      "minLevel": 7,
+      "title": "Khám phá xa làng",
+      "detail": "Đạt cấp 7, khám phá Khu luyện tập (#2), Rừng già (#71) và Cánh đồng Fuki (#26) rồi báo cáo Umayaki.",
+      "giverNpcId": 7,
+      "rewardExp": 2800,
+      "rewardYen": 3500,
+      "rewardXu": 3000,
+      "rewardLuong": 4,
+      "rewardItemId": 2,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Đến Khu luyện tập (#2)",
+          "kind": "visit",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 2,
+          "targetCount": -1
+        },
+        {
+          "description": "Đến Rừng già (#71)",
+          "kind": "visit",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 71,
+          "targetCount": -1
+        },
+        {
+          "description": "Đến Cánh đồng Fuki (#26)",
+          "kind": "visit",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 26,
+          "targetCount": -1
+        },
+        {
+          "description": "Quay về báo cáo Umayaki",
+          "kind": "talk",
+          "npcId": 7,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 7,
+      "minLevel": 8,
+      "title": "Bài học vào trường",
+      "detail": "Đạt cấp 8, trả lời câu hỏi của Tabemono, Kamakura và Kenshinto rồi báo cáo Tajima.",
+      "giverNpcId": 12,
+      "rewardExp": 3500,
+      "rewardYen": 4000,
+      "rewardXu": 3500,
+      "rewardLuong": 4,
+      "rewardItemId": 242,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tìm Tabemono trả lời câu hỏi",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 4,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Tìm Kamakura trả lời câu hỏi",
+          "kind": "talk",
+          "npcId": 5,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 5,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 5,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 5,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 5,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Tìm Kenshinto trả lời câu hỏi",
+          "kind": "talk",
+          "npcId": 6,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 6,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 6,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 6,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": 6,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        },
+        {
+          "description": "Quay về báo cáo Tajima",
+          "kind": "talk",
+          "npcId": 12,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 8,
+      "minLevel": 9,
+      "title": "Tìm hiểu 3 Trường Ninja",
+      "detail": "Đạt cấp 9, đến gặp 3 vị Hiệu trưởng: Cô Toyotomi (#1), Thầy Ookamesama (#72) và Thầy Kazeto (#27).",
+      "giverNpcId": 12,
+      "rewardExp": 5000,
+      "rewardYen": 5000,
+      "rewardXu": 5000,
+      "rewardLuong": 5,
+      "rewardItemId": 3,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Nói chuyện với Cô Toyotomi tại Trường Hirosaki (#1)",
+          "kind": "talk",
+          "npcId": 9,
+          "mobTemplateId": -1,
+          "mapId": 1,
+          "targetCount": -1
+        },
+        {
+          "description": "Nói chuyện với Thầy Ookamesama tại Trường Ookaza (#72)",
+          "kind": "talk",
+          "npcId": 10,
+          "mobTemplateId": -1,
+          "mapId": 72,
+          "targetCount": -1
+        },
+        {
+          "description": "Nói chuyện với Thầy Kazeto tại Trường Haruna (#27)",
+          "kind": "talk",
+          "npcId": 11,
+          "mobTemplateId": -1,
+          "mapId": 27,
+          "targetCount": -1
+        },
+        {
+          "description": "Quay về báo cáo trưởng làng Tajima",
+          "kind": "talk",
+          "npcId": 12,
+          "mobTemplateId": -1,
+          "mapId": 22,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 9,
+      "minLevel": 10,
+      "title": "Nhập học & Gia tăng sức mạnh",
+      "detail": "Đạt cấp 10, chọn môn phái tại Hiệu trưởng, nâng điểm kỹ năng và tiềm năng rồi báo cáo Hiệu trưởng.",
+      "giverNpcId": -1,
+      "rewardExp": 6000,
+      "rewardYen": 6000,
+      "rewardXu": 6000,
+      "rewardLuong": 10,
+      "rewardItemId": 4,
+      "steps": [
+        {
+          "description": "Nhập học một môn phái tại Hiệu trưởng",
+          "kind": "class",
+          "npcId": -1,
+          "mobTemplateId": -1,
+          "mapId": -1,
+          "targetCount": -1
+        },
+        {
+          "description": "Học sách võ công hoặc tăng 1 điểm kỹ năng",
+          "kind": "add_skill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tăng 1 điểm tiềm năng",
+          "kind": "add_potential",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Xong việc báo lại Hiệu trưởng",
+          "kind": "talk",
+          "npcId": -1,
+          "mobTemplateId": -1,
+          "mapId": -1,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 10,
+      "minLevel": 10,
+      "title": "Bài học đầu tiên",
+      "detail": "Tiêu diệt Rùa vàng (#28), Nhện đốm (#4) và Quỷ 1 mắt (#46) rồi báo cáo Hiệu trưởng.",
+      "giverNpcId": -1,
+      "rewardExp": 10000,
+      "rewardYen": 8000,
+      "rewardXu": 6000,
+      "rewardLuong": 5,
+      "rewardItemId": 4,
+      "steps": [
+        {
+          "description": "Đánh Rùa vàng tại Ký túc xá Haruna (#28): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 5,
+          "mapId": 28,
+          "targetCount": 20
+        },
+        {
+          "description": "Đánh Nhện đốm tại Rừng đào Sakura (#4): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 6,
+          "mapId": 4,
+          "targetCount": 15
+        },
+        {
+          "description": "Đánh Quỷ 1 mắt tại Hồ Stuki (#46): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 7,
+          "mapId": 46,
+          "targetCount": 10
+        },
+        {
+          "description": "Báo cáo với Hiệu trưởng",
+          "kind": "talk",
+          "npcId": -1,
+          "mobTemplateId": -1,
+          "mapId": -1,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 11,
+      "minLevel": 11,
+      "title": "Bạn hữu tâm giao",
+      "detail": "Đạt cấp 11, luyện tập giao lưu (solo offline: tiêu diệt 10 quái bất kỳ) rồi báo cáo Hiệu trưởng.",
+      "giverNpcId": -1,
+      "rewardExp": 10800,
+      "rewardYen": 8500,
+      "rewardXu": 6400,
+      "rewardLuong": 5,
+      "rewardItemId": 4,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Giao lưu luyện tập (diệt quái bất kỳ): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 10
+        },
+        {
+          "description": "Báo cáo với Hiệu trưởng",
+          "kind": "talk",
+          "npcId": -1,
+          "mobTemplateId": -1,
+          "mapId": -1,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 12,
+      "minLevel": 12,
+      "title": "Nâng cấp trang bị",
+      "detail": "Đạt cấp 12, gặp Thợ rèn Kenshinto nâng cấp 1 vũ khí, 1 trang sức và 1 y phục rồi báo cáo Hiệu trưởng.",
+      "giverNpcId": -1,
+      "rewardExp": 11600,
+      "rewardYen": 9000,
+      "rewardXu": 6800,
+      "rewardLuong": 5,
+      "rewardItemId": 4,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Nâng cấp 1 vũ khí tại Kenshinto",
+          "kind": "upgrade",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1,
+          "itemTemplateId": 1
+        },
+        {
+          "description": "Nâng cấp 1 trang sức (dây chuyền/nhẫn/bội/bùa)",
+          "kind": "upgrade",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1,
+          "itemTemplateId": 3
+        },
+        {
+          "description": "Nâng cấp 1 y phục (nón/áo/găng/quần/giày)",
+          "kind": "upgrade",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1,
+          "itemTemplateId": 2
+        },
+        {
+          "description": "Báo cáo với Hiệu trưởng",
+          "kind": "talk",
+          "npcId": -1,
+          "mobTemplateId": -1,
+          "mapId": -1,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 13,
+      "minLevel": 14,
+      "title": "Thử thách 3 Trường",
+      "detail": "Đạt cấp 14, đến gặp thách đấu 3 vị Hiệu trưởng tại 3 trường rồi báo cáo Kanata.",
+      "giverNpcId": 0,
+      "rewardExp": 12400,
+      "rewardYen": 9500,
+      "rewardXu": 7200,
+      "rewardLuong": 5,
+      "rewardItemId": 4,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Thách đấu Thầy Ookamesama tại Trường Ookaza (#72)",
+          "kind": "talk",
+          "npcId": 10,
+          "mobTemplateId": -1,
+          "mapId": 72,
+          "targetCount": -1
+        },
+        {
+          "description": "Thách đấu Thầy Kazeto tại Trường Haruna (#27)",
+          "kind": "talk",
+          "npcId": 11,
+          "mobTemplateId": -1,
+          "mapId": 27,
+          "targetCount": -1
+        },
+        {
+          "description": "Thách đấu Cô Toyotomi tại Trường Hirosaki (#1)",
+          "kind": "talk",
+          "npcId": 9,
+          "mobTemplateId": -1,
+          "mapId": 1,
+          "targetCount": -1
+        },
+        {
+          "description": "Báo cáo với Kanata",
+          "kind": "talk",
+          "npcId": 0,
+          "mobTemplateId": -1,
+          "mapId": -1,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 14,
+      "minLevel": 16,
+      "title": "Thu thập nguyên liệu",
+      "detail": "Đạt cấp 16, thu thập Khoáng thạch trong Hang Aka (#29) và Vỏ Ốc Đá tại Cánh đồng Hiya (#40) cho Cô Ameji.",
+      "giverNpcId": 2,
+      "rewardExp": 13200,
+      "rewardYen": 10000,
+      "rewardXu": 7600,
+      "rewardLuong": 5,
+      "rewardItemId": 4,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tìm Khoáng thạch tại Hang Aka (#29): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 29,
+          "targetCount": 10,
+          "itemTemplateId": 212
+        },
+        {
+          "description": "Nhặt Vỏ Ốc Đá tại Cánh đồng Hiya (#40): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 15,
+          "mapId": 40,
+          "targetCount": 10,
+          "itemTemplateId": 213
+        },
+        {
+          "description": "Mang nguyên liệu về cho Cô Ameji",
+          "kind": "talk",
+          "npcId": 2,
+          "mobTemplateId": -1,
+          "mapId": -1,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 15,
+      "minLevel": 19,
+      "title": "Truyền tải tin tức",
+      "detail": "Đạt cấp 19, giao thư liên lạc cho Hashimoto (#31), Fujiwara (#8) và Nao (#65) rồi báo cáo Cô Furoya.",
+      "giverNpcId": 1,
+      "rewardExp": 14000,
+      "rewardYen": 10500,
+      "rewardXu": 8000,
+      "rewardLuong": 5,
+      "rewardItemId": 5,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Giao thư đến Hashimoto tại Bờ biển Oura (#31)",
+          "kind": "talk",
+          "npcId": 14,
+          "mobTemplateId": -1,
+          "mapId": 31,
+          "targetCount": -1
+        },
+        {
+          "description": "Giao thư đến Fujiwara tại Sông Watamaro (#8)",
+          "kind": "talk",
+          "npcId": 15,
+          "mobTemplateId": -1,
+          "mapId": 8,
+          "targetCount": -1
+        },
+        {
+          "description": "Giao thư đến Nao tại Mũi Nuranura (#65)",
+          "kind": "talk",
+          "npcId": 16,
+          "mobTemplateId": -1,
+          "mapId": 65,
+          "targetCount": -1
+        },
+        {
+          "description": "Quay về báo cáo Cô Furoya",
+          "kind": "talk",
+          "npcId": 1,
+          "mobTemplateId": -1,
+          "mapId": -1,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 16,
+      "minLevel": 22,
+      "title": "Rèn luyện thể lực",
+      "detail": "Đạt cấp 22, tiêu diệt Bò cạp đá tại Hang Ha (#63) và Rắn lục tại Hẻm núi Takana (#47) rồi báo cáo Nao.",
+      "giverNpcId": 16,
+      "rewardExp": 14800,
+      "rewardYen": 11000,
+      "rewardXu": 8400,
+      "rewardLuong": 5,
+      "rewardItemId": 5,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Giết Bò cạp đá tại Hang Ha (#63): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 23,
+          "mapId": 63,
+          "targetCount": 15
+        },
+        {
+          "description": "Giết Rắn lục tại Hẻm núi Takana (#47): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 24,
+          "mapId": 47,
+          "targetCount": 15
+        },
+        {
+          "description": "Báo cáo cho Nao (#65)",
+          "kind": "talk",
+          "npcId": 16,
+          "mobTemplateId": -1,
+          "mapId": 65,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 17,
+      "minLevel": 25,
+      "title": "Đưa Jaian trở về",
+      "detail": "Đạt cấp 25, đến Rừng Moshio (#33) tìm và giúp đỡ Jaian trở về rồi báo tin cho Bà Rei (#32).",
+      "giverNpcId": 18,
+      "rewardExp": 15600,
+      "rewardYen": 11500,
+      "rewardXu": 8800,
+      "rewardLuong": 5,
+      "rewardItemId": 5,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tìm và giúp Jaian trở về tại Rừng Moshio (#33)",
+          "kind": "talk",
+          "npcId": 17,
+          "mobTemplateId": -1,
+          "mapId": 33,
+          "targetCount": -1
+        },
+        {
+          "description": "Báo tin với Bà Rei tại Làng chài (#32)",
+          "kind": "talk",
+          "npcId": 18,
+          "mobTemplateId": -1,
+          "mapId": 32,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 18,
+      "minLevel": 26,
+      "title": "Tìm nguyên liệu làm thuốc",
+      "detail": "Đạt cấp 26, đánh Khỉ (#50) thu thập Nhị hầu tửu và Châu chấu (#11) thu thập Xác Châu Chấu cho Bà Rei.",
+      "giverNpcId": 18,
+      "rewardExp": 16400,
+      "rewardYen": 12000,
+      "rewardXu": 9200,
+      "rewardLuong": 5,
+      "rewardItemId": 5,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Thu thập Nhị hầu tửu tại Rừng Kanashii (#50): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 26,
+          "mapId": 50,
+          "targetCount": 10,
+          "itemTemplateId": 216
+        },
+        {
+          "description": "Thu thập Xác Châu Chấu tại Miếu Kamo (#11): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 27,
+          "mapId": 11,
+          "targetCount": 10,
+          "itemTemplateId": 217
+        },
+        {
+          "description": "Mang về cho Bà Rei (#32)",
+          "kind": "talk",
+          "npcId": 18,
+          "mobTemplateId": -1,
+          "mapId": 32,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 19,
+      "minLevel": 27,
+      "title": "Lấy nước hang sâu",
+      "detail": "Đạt cấp 27, vào Hang Ha (#63) mở Hành trang dùng Bình rỗng (219) để lấy Bình nước rồi mang về Bà Rei.",
+      "giverNpcId": 18,
+      "rewardExp": 17200,
+      "rewardYen": 12500,
+      "rewardXu": 9600,
+      "rewardLuong": 5,
+      "rewardItemId": 5,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Vào Hang Ha (#63) dùng Bình rỗng (219) lấy nước",
+          "kind": "use_item",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 63,
+          "targetCount": 1,
+          "itemTemplateId": 219
+        },
+        {
+          "description": "Mang Bình nước về cho Bà Rei (#32)",
+          "kind": "talk",
+          "npcId": 18,
+          "mobTemplateId": -1,
+          "mapId": 32,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 20,
+      "minLevel": 29,
+      "title": "Tìm lại cây rìu",
+      "detail": "Đạt cấp 29, đến Sông Watamaro (#8) gặp ông Fujiwara để vào Hang Inoshishi (#74) đánh Heo rừng thu hồi Rìu Bạc mang về cho Bà Rei.",
+      "giverNpcId": 18,
+      "rewardExp": 18000,
+      "rewardYen": 13000,
+      "rewardXu": 10000,
+      "rewardLuong": 5,
+      "rewardItemId": 6,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Gặp Fujiwara (#8) vào Hang Inoshishi (#74) diệt Heo rừng nhặt Rìu Bạc: ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 69,
+          "mapId": 74,
+          "targetCount": 1,
+          "itemTemplateId": 221
+        },
+        {
+          "description": "Mang Rìu Bạc về cho Bà Rei (#32)",
+          "kind": "talk",
+          "npcId": 18,
+          "mobTemplateId": -1,
+          "mapId": 32,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 21,
+      "minLevel": 30,
+      "title": "Vượt qua thử thách",
+      "detail": "Đạt cấp 30, tiêu diệt Quỷ băng (#12) và Quỷ hoa (#34) rồi báo cáo Matsurugi tại Làng Oshin (#48).",
+      "giverNpcId": 23,
+      "rewardExp": 18800,
+      "rewardYen": 13500,
+      "rewardXu": 10400,
+      "rewardLuong": 5,
+      "rewardItemId": 6,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tiêu diệt Quỷ băng tại Miếu Oboko (#12): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 30,
+          "mapId": 12,
+          "targetCount": 20
+        },
+        {
+          "description": "Tiêu diệt Quỷ hoa tại Đảo Hebi (#34): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 31,
+          "mapId": 34,
+          "targetCount": 20
+        },
+        {
+          "description": "Báo cáo cho Matsurugi tại Làng Oshin (#48)",
+          "kind": "talk",
+          "npcId": 23,
+          "mobTemplateId": -1,
+          "mapId": 48,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 22,
+      "minLevel": 32,
+      "title": "Thu thập chìa khóa",
+      "detail": "Đạt cấp 32, đánh Xương khô tại Hang Meiro (#35) nhặt Chìa khóa cơ quan mang về cho Matsurugi.",
+      "giverNpcId": 23,
+      "rewardExp": 19600,
+      "rewardYen": 14000,
+      "rewardXu": 10800,
+      "rewardLuong": 5,
+      "rewardItemId": 6,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Thu thập Chìa khóa cơ quan tại Hang Meiro (#35): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 33,
+          "mapId": 35,
+          "targetCount": 5,
+          "itemTemplateId": 230
+        },
+        {
+          "description": "Giao chìa khóa cho Matsurugi (#48)",
+          "kind": "talk",
+          "npcId": 23,
+          "mobTemplateId": -1,
+          "mapId": 48,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 23,
+      "minLevel": 34,
+      "title": "Truy tìm địa đồ",
+      "detail": "Đạt cấp 34, đánh quái trong Hang Meiro (#35) thu thập Địa đồ rồi báo cáo Matsurugi.",
+      "giverNpcId": 23,
+      "rewardExp": 20400,
+      "rewardYen": 14500,
+      "rewardXu": 11200,
+      "rewardLuong": 5,
+      "rewardItemId": 6,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Nhặt Địa đồ trong Hang Meiro (#35): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 35,
+          "targetCount": 1,
+          "itemTemplateId": 233
+        },
+        {
+          "description": "Báo cáo Matsurugi (#48)",
+          "kind": "talk",
+          "npcId": 23,
+          "mobTemplateId": -1,
+          "mapId": 48,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 24,
+      "minLevel": 35,
+      "title": "Truy tìm bảo vật",
+      "detail": "Đạt cấp 35, mở Hành trang sử dụng Địa đồ (233) để tìm bảo vật rồi báo cáo Matsurugi.",
+      "giverNpcId": 23,
+      "rewardExp": 21200,
+      "rewardYen": 15000,
+      "rewardXu": 11600,
+      "rewardLuong": 5,
+      "rewardItemId": 6,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Sử dụng Địa đồ (233) trong Hành trang để đào bảo vật",
+          "kind": "use_item",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 1,
+          "itemTemplateId": 233
+        },
+        {
+          "description": "Báo cáo Matsurugi (#48)",
+          "kind": "talk",
+          "npcId": 23,
+          "mobTemplateId": -1,
+          "mapId": 48,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 25,
+      "minLevel": 37,
+      "title": "Rèn luyện bản thân",
+      "detail": "Đạt cấp 37, tiêu diệt Rết tinh (#13) và Dơi vàng (#52) rồi báo cáo Kirin tại Làng Kojin (#10).",
+      "giverNpcId": 19,
+      "rewardExp": 22000,
+      "rewardYen": 15500,
+      "rewardXu": 12000,
+      "rewardLuong": 5,
+      "rewardItemId": 7,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tiêu diệt Rết tinh tại Rừng gỗ Kouji (#13): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 37,
+          "mapId": 13,
+          "targetCount": 20
+        },
+        {
+          "description": "Tiêu diệt Dơi vàng tại Rừng Kappa (#52): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 38,
+          "mapId": 52,
+          "targetCount": 20
+        },
+        {
+          "description": "Báo cáo cho Kirin tại Làng Kojin (#10)",
+          "kind": "talk",
+          "npcId": 19,
+          "mobTemplateId": -1,
+          "mapId": 10,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 26,
+      "minLevel": 38,
+      "title": "Thu thập tinh thể băng",
+      "detail": "Đạt cấp 38, vào Hang Kugyou (#64) thu thập Tinh thể băng mang về cho Kirin.",
+      "giverNpcId": 19,
+      "rewardExp": 22800,
+      "rewardYen": 16000,
+      "rewardXu": 12400,
+      "rewardLuong": 5,
+      "rewardItemId": 7,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Nhặt Tinh thể băng tại Hang Kugyou (#64): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 64,
+          "targetCount": 10,
+          "itemTemplateId": 236
+        },
+        {
+          "description": "Mang về cho Kirin (#10)",
+          "kind": "talk",
+          "npcId": 19,
+          "mobTemplateId": -1,
+          "mapId": 10,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 27,
+      "minLevel": 39,
+      "title": "Thu thập xác Dơi lửa",
+      "detail": "Đạt cấp 39, đánh Dơi lửa tại Rừng Aokigahara (#14) thu thập Xác dơi lửa mang về cho Kirin.",
+      "giverNpcId": 19,
+      "rewardExp": 23600,
+      "rewardYen": 16500,
+      "rewardXu": 12800,
+      "rewardLuong": 5,
+      "rewardItemId": 7,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Nhặt Xác dơi lửa tại Rừng Aokigahara (#14): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 41,
+          "mapId": 14,
+          "targetCount": 10,
+          "itemTemplateId": 238
+        },
+        {
+          "description": "Mang về cho Kirin (#10)",
+          "kind": "talk",
+          "npcId": 19,
+          "mobTemplateId": -1,
+          "mapId": 10,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 28,
+      "minLevel": 41,
+      "title": "Kiên trì diệt ác",
+      "detail": "Đạt cấp 41, tiêu diệt Ốc ma (#14) và Chuột chũi (#15) rồi báo cáo Soba tại Làng Chakumi (#38).",
+      "giverNpcId": 20,
+      "rewardExp": 24400,
+      "rewardYen": 17000,
+      "rewardXu": 13200,
+      "rewardLuong": 5,
+      "rewardItemId": 7,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tiêu diệt Ốc ma tại Rừng Aokigahara (#14): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 42,
+          "mapId": 14,
+          "targetCount": 25
+        },
+        {
+          "description": "Tiêu diệt Chuột chũi tại Vách núi Ito (#15): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 43,
+          "mapId": 15,
+          "targetCount": 25
+        },
+        {
+          "description": "Báo cáo với Soba tại Làng Chakumi (#38)",
+          "kind": "talk",
+          "npcId": 20,
+          "mobTemplateId": -1,
+          "mapId": 38,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 29,
+      "minLevel": 43,
+      "title": "Giết Tinh Anh",
+      "detail": "Đạt cấp 43, đến Vách núi Ito (#15) tiêu diệt Dù ma Tinh Anh rồi báo cáo Soba.",
+      "giverNpcId": 20,
+      "rewardExp": 25200,
+      "rewardYen": 17500,
+      "rewardXu": 13600,
+      "rewardLuong": 5,
+      "rewardItemId": 7,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tiêu diệt Dù ma tại Vách núi Ito (#15): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 44,
+          "mapId": 15,
+          "targetCount": 5
+        },
+        {
+          "description": "Báo cáo với Soba (#38)",
+          "kind": "talk",
+          "npcId": 20,
+          "mobTemplateId": -1,
+          "mapId": 38,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 30,
+      "minLevel": 45,
+      "title": "Nhiệm vụ tuần hoàn",
+      "detail": "Đạt cấp 45, rèn luyện hằng ngày & săn tà thú (solo offline: diệt 20+20 quái bất kỳ) rồi báo cáo Soba.",
+      "giverNpcId": 20,
+      "rewardExp": 26000,
+      "rewardYen": 18000,
+      "rewardXu": 14000,
+      "rewardLuong": 5,
+      "rewardItemId": 8,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Hoàn thành luyện tập hằng ngày (diệt quái bất kỳ): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 20
+        },
+        {
+          "description": "Hoàn thành săn tà thú (diệt thêm quái bất kỳ): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 20
+        },
+        {
+          "description": "Báo cáo với Soba (#38)",
+          "kind": "talk",
+          "npcId": 20,
+          "mobTemplateId": -1,
+          "mapId": 38,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 31,
+      "minLevel": 47,
+      "title": "Dự trữ lương thực",
+      "detail": "Đạt cấp 47, bắt Cá hổ (#16) và Rắn tía (#68) mang về cho Soba.",
+      "giverNpcId": 20,
+      "rewardExp": 26800,
+      "rewardYen": 18500,
+      "rewardXu": 14400,
+      "rewardLuong": 5,
+      "rewardItemId": 8,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Bắt Cá hổ tại Thung lũng Taira (#16): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 47,
+          "mapId": 16,
+          "targetCount": 10,
+          "itemTemplateId": 264
+        },
+        {
+          "description": "Bắt Rắn tía tại Núi Anzen (#68): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 48,
+          "mapId": 68,
+          "targetCount": 10,
+          "itemTemplateId": 265
+        },
+        {
+          "description": "Báo cáo với Soba (#38)",
+          "kind": "talk",
+          "npcId": 20,
+          "mobTemplateId": -1,
+          "mapId": 38,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 32,
+      "minLevel": 49,
+      "title": "Rèn luyện ý chí",
+      "detail": "Đạt cấp 49, mở Hành trang dùng Cần câu (266) tại Làng Chakumi (#38) để tìm lại vật phẩm rồi báo cáo Soba.",
+      "giverNpcId": 20,
+      "rewardExp": 27600,
+      "rewardYen": 19000,
+      "rewardXu": 14800,
+      "rewardLuong": 5,
+      "rewardItemId": 8,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tại Làng Chakumi (#38) dùng Cần câu (266) tìm vật phẩm",
+          "kind": "use_item",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 38,
+          "targetCount": 1,
+          "itemTemplateId": 266
+        },
+        {
+          "description": "Báo cáo với Soba (#38)",
+          "kind": "talk",
+          "npcId": 20,
+          "mobTemplateId": -1,
+          "mapId": 38,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 33,
+      "minLevel": 51,
+      "title": "Diệt ma",
+      "detail": "Đạt cấp 51, tiêu diệt Mada và Mada con tại Khu đá đỏ Akai (#41) rồi báo cáo Guriin tại Làng Sanzu (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 28400,
+      "rewardYen": 19500,
+      "rewardXu": 15200,
+      "rewardLuong": 5,
+      "rewardItemId": 8,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tiêu diệt Mada tại Khu đá đỏ Akai (#41): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 51,
+          "mapId": 41,
+          "targetCount": 25
+        },
+        {
+          "description": "Tiêu diệt Mada con tại Khu đá đỏ Akai (#41): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 52,
+          "mapId": 41,
+          "targetCount": 25
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 34,
+      "minLevel": 53,
+      "title": "Hái Nấm",
+      "detail": "Đạt cấp 53, đến Khu đá đỏ Aiko (#42) thu thập Cây nấm mang về cho Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 29200,
+      "rewardYen": 20000,
+      "rewardXu": 15600,
+      "rewardLuong": 5,
+      "rewardItemId": 8,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Thu thập Cây nấm tại Khu đá đỏ Aiko (#42): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 42,
+          "targetCount": 12,
+          "itemTemplateId": 347
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 35,
+      "minLevel": 55,
+      "title": "Giúp đỡ dân làng",
+      "detail": "Đạt cấp 55, đến Đỉnh Ichidai (#24) mở Hành trang dùng Bình rỗng (219) múc nước mang về cho Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 30000,
+      "rewardYen": 20500,
+      "rewardXu": 16000,
+      "rewardLuong": 5,
+      "rewardItemId": 9,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Đến Đỉnh Ichidai (#24) dùng Bình rỗng (219) múc nước",
+          "kind": "use_item",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 24,
+          "targetCount": 1,
+          "itemTemplateId": 219
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 36,
+      "minLevel": 57,
+      "title": "Thu thập oan hồn",
+      "detail": "Đạt cấp 57, vào Hang Chi (#62) thu thập Oan hồn mang về cho Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 30800,
+      "rewardYen": 21000,
+      "rewardXu": 16400,
+      "rewardLuong": 5,
+      "rewardItemId": 9,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Thu thập Oan hồn tại Hang Chi (#62): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 57,
+          "mapId": 62,
+          "targetCount": 12,
+          "itemTemplateId": 348
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 37,
+      "minLevel": 59,
+      "title": "Thử thách của Guriin",
+      "detail": "Đạt cấp 59, lên Đỉnh Okama (#44) tiêu diệt Bọ xanh và Sên rồi báo cáo Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 31600,
+      "rewardYen": 21500,
+      "rewardXu": 16800,
+      "rewardLuong": 5,
+      "rewardItemId": 9,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Tiêu diệt Tinh anh Bọ xanh tại Đỉnh Okama (#44): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 58,
+          "mapId": 44,
+          "targetCount": 8
+        },
+        {
+          "description": "Tiêu diệt Thủ lĩnh Sên tại Đỉnh Okama (#44): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 59,
+          "mapId": 44,
+          "targetCount": 4
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 38,
+      "minLevel": 61,
+      "title": "Thắp sáng bản làng",
+      "detail": "Đạt cấp 61, đến Sân đền Orochi (#18) thu thập Lồng đèn ma và Cánh bướm (từ Bướm phấn) mang về cho Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 32400,
+      "rewardYen": 22000,
+      "rewardXu": 17200,
+      "rewardLuong": 5,
+      "rewardItemId": 9,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Nhặt Lồng đèn ma tại Sân đền Orochi (#18): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 18,
+          "targetCount": 12,
+          "itemTemplateId": 349
+        },
+        {
+          "description": "Nhặt Cánh bướm (Bướm phấn) tại Sân đền Orochi (#18): ",
+          "kind": "pickup",
+          "npcId": -2,
+          "mobTemplateId": 61,
+          "mapId": 18,
+          "targetCount": 12,
+          "itemTemplateId": 350
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 39,
+      "minLevel": 63,
+      "title": "Hoạt động hằng ngày",
+      "detail": "Đạt cấp 63, hoàn thành chuỗi săn quái & thử thách Hang Kugyou (#64) rồi báo cáo Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 33200,
+      "rewardYen": 22500,
+      "rewardXu": 17600,
+      "rewardLuong": 5,
+      "rewardItemId": 9,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Săn Tà thú (diệt quái bất kỳ): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 25
+        },
+        {
+          "description": "Thử thách Hang Kugyou (#64): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 64,
+          "targetCount": 25
+        },
+        {
+          "description": "Rèn luyện hằng ngày (diệt quái bất kỳ): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 25
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 40,
+      "minLevel": 65,
+      "title": "Thử tài may mắn",
+      "detail": "Đạt cấp 65, sử dụng Rương may mắn (272) trong Hành trang và chinh phục Đỉnh Okama (#44) rồi báo cáo Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 34000,
+      "rewardYen": 23000,
+      "rewardXu": 18000,
+      "rewardLuong": 5,
+      "rewardItemId": 10,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Sử dụng Rương may mắn (272) trong Hành trang",
+          "kind": "use_item",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 1,
+          "itemTemplateId": 272
+        },
+        {
+          "description": "Thử thách Đỉnh Okama (#44): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": 44,
+          "targetCount": 15
+        },
+        {
+          "description": "Rèn luyện thêm (diệt quái bất kỳ): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 15
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 41,
+      "minLevel": 67,
+      "title": "Chiến trường",
+      "detail": "Đạt cấp 67, tích lũy chiến công săn quái (solo offline: diệt 25+25 quái) rồi báo cáo Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 34800,
+      "rewardYen": 23500,
+      "rewardXu": 18400,
+      "rewardLuong": 5,
+      "rewardItemId": 10,
+      "steps": [
+        {
+          "description": "",
+          "kind": "talk",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": -1
+        },
+        {
+          "description": "Chiến công đợt 1 (diệt quái bất kỳ): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 25
+        },
+        {
+          "description": "Chiến công đợt 2 (diệt quái bất kỳ): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": -1,
+          "mapId": -2,
+          "targetCount": 25
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    },
+    {
+      "taskId": 42,
+      "minLevel": 70,
+      "title": "Nhiệm vụ Bất khả thi",
+      "detail": "Đạt cấp 70, lên Đỉnh Okama (#44) tiêu diệt Nhất chân tộc Tinh Anh và Thực hồn thảo Thủ Lĩnh rồi báo cáo Guriin (#17).",
+      "giverNpcId": 22,
+      "rewardExp": 35600,
+      "rewardYen": 24000,
+      "rewardXu": 18800,
+      "rewardLuong": 5,
+      "rewardItemId": 10,
+      "steps": [
+        {
+          "description": "Tiêu diệt Nhất chân tộc Tinh Anh tại Đỉnh Okama (#44): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 129,
+          "mapId": 44,
+          "targetCount": 2
+        },
+        {
+          "description": "Tiêu diệt Thực hồn thảo Thủ Lĩnh tại Đỉnh Okama (#44): ",
+          "kind": "kill",
+          "npcId": -2,
+          "mobTemplateId": 169,
+          "mapId": 44,
+          "targetCount": 2
+        },
+        {
+          "description": "Báo cáo với Guriin tại Làng Sanzu (#17)",
+          "kind": "talk",
+          "npcId": 22,
+          "mobTemplateId": -1,
+          "mapId": 17,
+          "targetCount": -1
+        }
+      ]
+    }
+  ]
+}

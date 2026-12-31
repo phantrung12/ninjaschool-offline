@@ -1,0 +1,175 @@
+{
+  "username": "quatvodoj",
+  "characters": [
+    {
+      "charId": 1001,
+      "name": "hehe",
+      "gender": 0,
+      "nClass": 0,
+      "className": "Chưa nhập học",
+      "level": 4,
+      "exp": 50,
+      "potentialPoint": 20,
+      "skillPoint": 4,
+      "potentials": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "head": 11,
+      "body": -1,
+      "leg": -1,
+      "weapon": -1,
+      "mapId": 7,
+      "x": 1731,
+      "y": 288,
+      "saveMapId": 22,
+      "saveX": 200,
+      "saveY": 240,
+      "xu": 52000,
+      "yen": 103700,
+      "luong": 103,
+      "boxXu": 0,
+      "hp": 440,
+      "maxHp": 440,
+      "mp": 390,
+      "maxMp": 390,
+      "activeSkillId": 0,
+      "bag": {
+        "0": {
+          "templateId": 13,
+          "quantity": 3,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "1": {
+          "templateId": 18,
+          "quantity": 3,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "2": {
+          "templateId": 23,
+          "quantity": 2,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "3": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "4": {
+          "templateId": 23,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        }
+      },
+      "box": {},
+      "equipped": {
+        "1": {
+          "templateId": 194,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        }
+      },
+      "skills": {
+        "0": 1
+      },
+      "claimedLevelRewards": [],
+      "questMobTemplateId": -1,
+      "questMobName": "",
+      "questTarget": 0,
+      "questProgress": 0,
+      "dailyQuestsDone": 0,
+      "mainTaskId": 3,
+      "mainTaskAccepted": true,
+      "mainTaskStep": 2,
+      "mainTaskCount": 0
+    },
+    {
+      "charId": 1002,
+      "name": "113",
+      "gender": 0,
+      "nClass": 0,
+      "className": "Chưa nhập học",
+      "level": 1,
+      "exp": 0,
+      "potentialPoint": 5,
+      "skillPoint": 1,
+      "potentials": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "head": 27,
+      "body": -1,
+      "leg": -1,
+      "weapon": -1,
+      "mapId": 1,
+      "x": 200,
+      "y": 384,
+      "saveMapId": 22,
+      "saveX": 200,
+      "saveY": 240,
+      "xu": 50000,
+      "yen": 100000,
+      "luong": 100,
+      "boxXu": 0,
+      "hp": 290,
+      "maxHp": 290,
+      "mp": 280,
+      "maxMp": 280,
+      "activeSkillId": 0,
+      "bag": {
+        "0": {
+          "templateId": 13,
+          "quantity": 2,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "1": {
+          "templateId": 18,
+          "quantity": 3,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "2": {
+          "templateId": 23,
+          "quantity": 2,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        }
+      },
+      "box": {},
+      "equipped": {},
+      "skills": {
+        "0": 1
+      },
+      "claimedLevelRewards": [],
+      "questMobTemplateId": -1,
+      "questMobName": "",
+      "questTarget": 0,
+      "questProgress": 0,
+      "dailyQuestsDone": 0,
+      "mainTaskId": 0,
+      "mainTaskAccepted": false,
+      "mainTaskStep": 0,
+      "mainTaskCount": 0
+    }
+  ]
+}

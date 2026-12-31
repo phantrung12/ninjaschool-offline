@@ -1,0 +1,23 @@
+{
+  "mapId": 73,
+  "mapName": "Nhà thi đấu Hirosaki",
+  "tileId": 1,
+  "bgId": 0,
+  "typeMap": 1,
+  "zoneId": 0,
+  "spawnX": 180,
+  "spawnY": 264,
+  "portals": [],
+  "mobs": [],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 1000,
+      "y": 240,
+      "templateId": 9
+    }
+  ],
+  "bgItemName": "Nhà thi đấu Hirosaki",
+  "stands": []
+}

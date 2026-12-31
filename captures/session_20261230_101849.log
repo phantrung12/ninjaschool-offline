@@ -1,0 +1,10 @@
+# Session 20261230_101849 -> nj1.teamobi.com:14444
+C->S cmd= -27 sub=   - len=0
+S->C cmd= -27 sub=   1 len=2
+# Session XOR key activated (1 bytes)
+C->S cmd= -29 sub=-125 len=42
+C->S cmd= -29 sub=-127 len=38
+S->C cmd= 123 sub=   3 len=1
+S->C cmd= 123 sub=   1 len=1
+S->C cmd=  54 sub=   0 len=92
+# C->S closed: Socket closed

@@ -1,0 +1,23 @@
+{
+  "mapId": 56,
+  "mapName": "Nhà thi đấu Ookaza",
+  "tileId": 3,
+  "bgId": 7,
+  "typeMap": 1,
+  "zoneId": 0,
+  "spawnX": 180,
+  "spawnY": 72,
+  "portals": [],
+  "mobs": [],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 900,
+      "y": 240,
+      "templateId": 10
+    }
+  ],
+  "bgItemName": "Nhà thi đấu Ookaza",
+  "stands": []
+}

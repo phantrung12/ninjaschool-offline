@@ -1,0 +1,5 @@
+- một số map đang không mở được Bản đồ(cả bấm vào minimap ở góc trên bên phải và vào menu tổng hợp=> bản đồ đều không mở được)
+- Rừng trúc Utra(id:5) đang không có mũi tên chuyến map tiếp theo (rừng mishima id:7)
+- khi tele đến map id:7 bị lỗi đen và loading
+- map 8 (Sông Watamaro) lại có quái Heo rừng lv29
+- đi từ động tamatamo sang đền harumoto nhưng không quay lại được động tamatamo. vị trí mũi tên ở cuối map đền harumoto đi vào nhưng không chuyển map

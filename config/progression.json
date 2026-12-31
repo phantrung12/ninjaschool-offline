@@ -1,0 +1,11 @@
+{
+  "xpMultiplier": 2.0,
+  "dropMultiplier": 2.0,
+  "upgradeRateMultiplier": 1.5,
+  "allowGmCommands": true,
+  "offlineLuongPerBoss": 5,
+  "starterXu": 50000,
+  "starterYen": 100000,
+  "starterLuong": 100,
+  "enforceQuestLevel": true
+}

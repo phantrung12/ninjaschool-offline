@@ -1,0 +1,285 @@
+{
+  "mapId": 27,
+  "mapName": "Trường Haruna",
+  "tileId": 2,
+  "bgId": 4,
+  "typeMap": 0,
+  "zoneId": 1,
+  "spawnX": 646,
+  "spawnY": 408,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 384,
+      "maxX": 24,
+      "maxY": 408,
+      "targetMapId": 26,
+      "targetX": 3555,
+      "targetY": 240
+    },
+    {
+      "index": 1,
+      "minX": 2856,
+      "minY": 360,
+      "maxX": 2880,
+      "maxY": 384,
+      "targetMapId": 28,
+      "targetX": 45,
+      "targetY": 288
+    }
+  ],
+  "mobs": [
+    {
+      "mobId": 0,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 300000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 252,
+      "y": 144,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 1,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 276,
+      "y": 144,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 2,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 132,
+      "y": 264,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 3,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 180,
+      "y": 192,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 4,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 100000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 2556,
+      "y": 384,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 5,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 100000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 2532,
+      "y": 384,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 6,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 100000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 2484,
+      "y": 384,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 7,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 2436,
+      "y": 384,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    }
+  ],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 2148,
+      "y": 360,
+      "templateId": 2
+    },
+    {
+      "status": 1,
+      "x": 1956,
+      "y": 360,
+      "templateId": 1
+    },
+    {
+      "status": 1,
+      "x": 1764,
+      "y": 360,
+      "templateId": 0
+    },
+    {
+      "status": 1,
+      "x": 2004,
+      "y": 240,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 2172,
+      "y": 240,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 1236,
+      "y": 360,
+      "templateId": 11
+    },
+    {
+      "status": 1,
+      "x": 2772,
+      "y": 384,
+      "templateId": 8
+    },
+    {
+      "status": 1,
+      "x": 2580,
+      "y": 384,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 396,
+      "y": 192,
+      "templateId": 26
+    },
+    {
+      "status": 1,
+      "x": 852,
+      "y": 408,
+      "templateId": 25
+    },
+    {
+      "status": 1,
+      "x": 420,
+      "y": 360,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 396,
+      "y": 312,
+      "templateId": 28
+    },
+    {
+      "status": 1,
+      "x": 588,
+      "y": 408,
+      "templateId": 8
+    },
+    {
+      "status": 1,
+      "x": 756,
+      "y": 408,
+      "templateId": 32
+    },
+    {
+      "status": 1,
+      "x": 2484,
+      "y": 264,
+      "templateId": 33
+    },
+    {
+      "status": 1,
+      "x": 1884,
+      "y": 240,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 1740,
+      "y": 240,
+      "templateId": 24
+    }
+  ],
+  "bgItemName": "Trường Haruna",
+  "stands": []
+}

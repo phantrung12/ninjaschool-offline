@@ -1,0 +1,243 @@
+{
+  "mapId": 43,
+  "mapName": "Làng Echigo",
+  "tileId": 3,
+  "bgId": 11,
+  "typeMap": 0,
+  "zoneId": 0,
+  "spawnX": 180,
+  "spawnY": 432,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 408,
+      "maxX": 24,
+      "maxY": 456,
+      "targetMapId": 41,
+      "targetX": 1995,
+      "targetY": 528
+    },
+    {
+      "index": 1,
+      "minX": 2640,
+      "minY": 192,
+      "maxX": 2664,
+      "maxY": 240,
+      "targetMapId": 44,
+      "targetX": 45,
+      "targetY": 672
+    }
+  ],
+  "mobs": [
+    {
+      "mobId": 0,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 492,
+      "y": 456,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 1,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 516,
+      "y": 456,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 2,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1788,
+      "y": 456,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 3,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 132,
+      "y": 312,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 4,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 156,
+      "y": 312,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 5,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 588,
+      "y": 456,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    }
+  ],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 2388,
+      "y": 408,
+      "templateId": 26
+    },
+    {
+      "status": 1,
+      "x": 1596,
+      "y": 240,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 1596,
+      "y": 144,
+      "templateId": 6
+    },
+    {
+      "status": 1,
+      "x": 2172,
+      "y": 312,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 396,
+      "y": 408,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 636,
+      "y": 384,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 180,
+      "y": 240,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 804,
+      "y": 192,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 1380,
+      "y": 456,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 1980,
+      "y": 336,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 2508,
+      "y": 384,
+      "templateId": 31
+    },
+    {
+      "status": 1,
+      "x": 1596,
+      "y": 408,
+      "templateId": 24
+    },
+    {
+      "status": 1,
+      "x": 1140,
+      "y": 336,
+      "templateId": 21
+    },
+    {
+      "status": 1,
+      "x": 636,
+      "y": 288,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 180,
+      "y": 432,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 2580,
+      "y": 240,
+      "templateId": 7
+    }
+  ],
+  "bgItemName": "Làng Echigo",
+  "stands": []
+}

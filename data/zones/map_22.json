@@ -1,0 +1,207 @@
+{
+  "mapId": 22,
+  "mapName": "Làng Tone",
+  "tileId": 2,
+  "bgId": 0,
+  "typeMap": 0,
+  "zoneId": 1,
+  "spawnX": 2808,
+  "spawnY": 72,
+  "portals": [
+    {
+      "index": 0,
+      "minX": 0,
+      "minY": 144,
+      "maxX": 24,
+      "maxY": 168,
+      "targetMapId": 23,
+      "targetX": 675,
+      "targetY": 1848
+    },
+    {
+      "index": 1,
+      "minX": 2784,
+      "minY": 0,
+      "maxX": 2832,
+      "maxY": 24,
+      "targetMapId": 21,
+      "targetX": 422,
+      "targetY": 480
+    }
+  ],
+  "mobs": [
+    {
+      "mobId": 0,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1908,
+      "y": 264,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 1,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 3,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 2436,
+      "y": 192,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 2,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 1,
+      "templateId": 0,
+      "hp": 300000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 132,
+      "y": 144,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 3,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1956,
+      "y": 240,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    },
+    {
+      "mobId": 4,
+      "isDisable": false,
+      "isDontMove": false,
+      "isFire": false,
+      "isIce": false,
+      "isWind": false,
+      "sys": 2,
+      "templateId": 0,
+      "hp": 500000,
+      "level": 1,
+      "maxHp": 500000,
+      "x": 1980,
+      "y": 240,
+      "status": 5,
+      "levelBoss": 0,
+      "isBoss": false
+    }
+  ],
+  "buoys": [],
+  "npcs": [
+    {
+      "status": 1,
+      "x": 276,
+      "y": 216,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 2676,
+      "y": 240,
+      "templateId": 7
+    },
+    {
+      "status": 1,
+      "x": 2124,
+      "y": 288,
+      "templateId": 26
+    },
+    {
+      "status": 1,
+      "x": 1140,
+      "y": 144,
+      "templateId": 4
+    },
+    {
+      "status": 1,
+      "x": 1140,
+      "y": 240,
+      "templateId": 3
+    },
+    {
+      "status": 1,
+      "x": 420,
+      "y": 216,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 2796,
+      "y": 168,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 1764,
+      "y": 240,
+      "templateId": 12
+    },
+    {
+      "status": 1,
+      "x": 540,
+      "y": 216,
+      "templateId": 5
+    },
+    {
+      "status": 1,
+      "x": 732,
+      "y": 216,
+      "templateId": 6
+    },
+    {
+      "status": 1,
+      "x": 636,
+      "y": 216,
+      "templateId": 24
+    },
+    {
+      "status": 1,
+      "x": 1548,
+      "y": 288,
+      "templateId": 13
+    },
+    {
+      "status": 1,
+      "x": 2100,
+      "y": 192,
+      "templateId": 36
+    }
+  ],
+  "bgItemName": "Làng Tone",
+  "stands": []
+}
