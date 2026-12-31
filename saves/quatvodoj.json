@@ -104,7 +104,7 @@
       "nClass": 0,
       "className": "Chưa nhập học",
       "level": 6,
-      "exp": 14560,
+      "exp": 15400,
       "potentialPoint": 30,
       "skillPoint": 6,
       "potentials": [
@@ -117,62 +117,62 @@
       "body": -1,
       "leg": -1,
       "weapon": 12,
-      "mapId": 22,
-      "x": 2581,
-      "y": 240,
+      "mapId": 1,
+      "x": 628,
+      "y": 288,
       "saveMapId": 22,
       "saveX": 200,
       "saveY": 240,
       "xu": 55500,
-      "yen": 115854,
-      "luong": 114,
+      "yen": 116598,
+      "luong": 109,
       "boxXu": 0,
-      "hp": 490,
-      "maxHp": 490,
+      "hp": 548,
+      "maxHp": 548,
       "mp": 430,
       "maxMp": 430,
       "activeSkillId": 0,
       "bag": {
         "0": {
-          "templateId": 1043,
-          "quantity": 1,
-          "upgrade": 1,
-          "isLock": false,
-          "isExpires": false
-        },
-        "1": {
           "templateId": 13,
           "quantity": 10,
           "upgrade": 0,
           "isLock": true,
           "isExpires": false
         },
-        "2": {
+        "1": {
           "templateId": 18,
           "quantity": 15,
           "upgrade": 0,
           "isLock": true,
           "isExpires": false
         },
-        "3": {
+        "2": {
           "templateId": 23,
           "quantity": 1,
           "upgrade": 0,
           "isLock": true,
           "isExpires": false
         },
-        "4": {
+        "3": {
           "templateId": 0,
           "quantity": 1,
           "upgrade": 0,
           "isLock": false,
           "isExpires": false
         },
-        "5": {
+        "4": {
           "templateId": 0,
           "quantity": 1,
           "upgrade": 0,
           "isLock": true,
+          "isExpires": false
+        },
+        "5": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
           "isExpires": false
         },
         "6": {
@@ -197,17 +197,17 @@
           "isExpires": false
         },
         "9": {
-          "templateId": 0,
-          "quantity": 1,
-          "upgrade": 0,
-          "isLock": false,
-          "isExpires": false
-        },
-        "10": {
           "templateId": 1,
           "quantity": 1,
           "upgrade": 0,
           "isLock": true,
+          "isExpires": false
+        },
+        "10": {
+          "templateId": 2,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
           "isExpires": false
         },
         "11": {
@@ -225,7 +225,7 @@
           "isExpires": false
         },
         "13": {
-          "templateId": 2,
+          "templateId": 4,
           "quantity": 1,
           "upgrade": 0,
           "isLock": false,
@@ -246,7 +246,14 @@
           "isExpires": false
         },
         "16": {
-          "templateId": 4,
+          "templateId": 211,
+          "quantity": 3,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "17": {
+          "templateId": 0,
           "quantity": 1,
           "upgrade": 0,
           "isLock": false,
@@ -260,6 +267,13 @@
           "quantity": 1,
           "upgrade": 0,
           "isLock": true,
+          "isExpires": false
+        },
+        "4": {
+          "templateId": 1043,
+          "quantity": 1,
+          "upgrade": 1,
+          "isLock": false,
           "isExpires": false
         }
       },
@@ -275,7 +289,7 @@
       "mainTaskId": 5,
       "mainTaskAccepted": true,
       "mainTaskStep": 1,
-      "mainTaskCount": 0
+      "mainTaskCount": 3
     }
   ]
 }
