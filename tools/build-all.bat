@@ -16,6 +16,7 @@ if not exist "%ROOT%\build\classes" mkdir "%ROOT%\build\classes"
   "%ROOT%\server\src\nso\server\ItemCatalog.java" ^
   "%ROOT%\server\src\nso\server\SkillCatalog.java" ^
   "%ROOT%\server\src\nso\server\QuestCatalog.java" ^
+  "%ROOT%\server\src\nso\server\DropCatalog.java" ^
   "%ROOT%\server\src\nso\server\MapGenerator.java" ^
   "%ROOT%\server\src\nso\server\OfflineProfile.java" ^
   "%ROOT%\server\src\nso\server\ProfileRepository.java" ^

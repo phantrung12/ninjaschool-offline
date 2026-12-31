@@ -39,6 +39,9 @@ public final class GmCommandHandler {
                     -1);
             case "/maps" -> new GmResult("Maps (" + catalogs.availableZoneIds().size() + "): " + catalogs.availableZoneIds(), -1);
             case "/addxp" -> {
+                if (catalogs.quests() != null) {
+                    character.bindLevelExps(catalogs.quests().levelExps());
+                }
                 long amount = parts.length >= 2 ? parseLong(parts[1], 1000L) : 1000L;
                 boolean leveled = character.addExpAndCheckLevelUp(amount);
                 yield new GmResult("Đã cộng " + amount + " XP (Lv." + character.level + (leveled ? " - LÊN CẤP!" : "") + ")", -1);

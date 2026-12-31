@@ -27,6 +27,11 @@ public final class ProtocolAndServerTest {
         testOfflineServerTcpFlow();
         testScarecrowQuestAndStats();
         testModule2QuestMechanics();
+        testModule3SkillsCombatAndDrops();
+        testModule3InventoryStatsAndKenshinto();
+        testModule4RecoveryAndMobAggro();
+        testCumulativeExpMatchesClientTable();
+        testHudQuestAndTimedEffectPackets();
         testRealCapturedDataIfPresent();
         System.out.println("ALL TESTS PASSED");
     }
@@ -323,6 +328,7 @@ public final class ProtocolAndServerTest {
         server.awaitReady();
 
         try (Socket sock = new Socket("127.0.0.1", port)) {
+            sock.setSoTimeout(3000);
             DataOutputStream out = new DataOutputStream(new BufferedOutputStream(sock.getOutputStream()));
             DataInputStream in = new DataInputStream(new BufferedInputStream(sock.getInputStream()));
             XorCodec codec = new XorCodec();
@@ -512,14 +518,14 @@ public final class ProtocolAndServerTest {
                 throw new AssertionError("Expected Kiem Go attack option (0, >0), got " + firstOptId + "=" + firstOptVal);
             }
 
-            // 5g. Storage Box open (Kamakura 0, npc=5, menu=0, opt=0), deposit bag->box (cmd 15), withdraw box->bag (cmd 16)
+            // 5g. Storage Box open (Kamakura 0, npc=5, menu=0, opt=0), deposit bag->box (cmd 17), withdraw box->bag (cmd 16)
             codec.writeToServer(out, Packet.builder(29).writeByte(0).writeByte(5).writeByte(0).writeByte(0).build());
             assertEq((byte) 31, codec.readFromServer(in).cmd(), "box list cmd 31");
             assertEq((byte) 30, codec.readFromServer(in).cmd(), "box open ui cmd 30");
 
-            codec.writeToServer(out, Packet.builder(15).writeByte(0).build());
+            codec.writeToServer(out, Packet.builder(17).writeByte(0).build());
             Packet bagToBox = codec.readFromServer(in);
-            assertEq((byte) 18, bagToBox.cmd(), "bag->box reply cmd 18");
+            assertEq((byte) 17, bagToBox.cmd(), "bag->box reply cmd 17");
             DataInputStream b2b = bagToBox.reader();
             b2b.readByte(); // bagSlot
             byte boxSlot = b2b.readByte();
@@ -875,7 +881,7 @@ public final class ProtocolAndServerTest {
             readUntilCmd(in, codec, (byte) 48); // eat advanced step 1 -> 2
 
             // 4. Pickup step on Q4: /addxp to reach Lv.60+ -> accept Q4 -> auto-skip spacer -> tele 21 -> kill 4 Nhim da -> cmd 50 count 1..4
-            codec.writeToServer(out, Packet.builder(-23).writeUTF("/addxp 500000000").build());
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/addxp 20000000000").build());
             readUntilCmd(in, codec, (byte) -24);
             codec.writeToServer(out, Packet.builder(-23).writeUTF("/task 4").build());
             readUntilCmd(in, codec, (byte) -24);
@@ -993,6 +999,955 @@ public final class ProtocolAndServerTest {
         } finally {
             server.stop();
             serverThread.join(1000);
+        }
+    }
+
+    private static void testModule3SkillsCombatAndDrops() throws Exception {
+        Path realData = Path.of("d:/Project/ninjaschool-offline/data");
+        if (!Files.exists(realData.resolve("catalogs/updateSkill.bin"))) {
+            return;
+        }
+        nso.server.CatalogStore realCs = new nso.server.CatalogStore(realData);
+        nso.server.SkillCatalog sc = realCs.skills();
+        nso.server.ItemCatalog ic = realCs.items();
+
+        // 1. Verify SkillCatalog parses SkillOption entries for point >= 1 and resolves book Kage Bunshin
+        nso.server.SkillCatalog.NClassDef swordClass = sc.getNClass(1);
+        if (swordClass == null || swordClass.templates.isEmpty()) {
+            throw new AssertionError("Expected nClass=1 templates");
+        }
+        nso.server.SkillCatalog.SkillDef kage = sc.findLevel1ByBookName(1, "Sách võ công Kage Bunshin ");
+        if (kage == null || !kage.name.toLowerCase().contains("kage bunshin")) {
+            throw new AssertionError("Expected Kage Bunshin book match, got: " + kage);
+        }
+        // Verify levelRequire and maxPoint guards on upgradeCheckError
+        nso.server.SkillCatalog.SkillDef lv10Slash = swordClass.templates.get(1).findByPoint(1);
+        if (lv10Slash == null || lv10Slash.options.isEmpty()) {
+            throw new AssertionError("Expected non-empty SkillOptions on lv10 class skill");
+        }
+        String lowLvlErr = sc.upgradeCheckError(lv10Slash.skillId, 1, 1);
+        if (lowLvlErr == null || !lowLvlErr.contains("Cần đạt cấp")) {
+            throw new AssertionError("Expected levelRequire error for charLevel=1, got: " + lowLvlErr);
+        }
+        nso.server.SkillCatalog.SkillDef maxSlash = swordClass.templates.get(1).findByPoint(lv10Slash.maxPoint);
+        String maxErr = sc.upgradeCheckError(maxSlash.skillId, 1, 99);
+        if (maxErr == null || !maxErr.contains("tối đa")) {
+            throw new AssertionError("Expected maxPoint error, got: " + maxErr);
+        }
+
+        // 2. Verify Passive skill options apply in CharacterData.recalculateStats(SkillCatalog)
+        nso.server.SkillCatalog.SkillDef passiveSkill = null;
+        for (nso.server.SkillCatalog.SkillTemplateDef tpl : swordClass.templates) {
+            if (tpl.type == 0) {
+                nso.server.SkillCatalog.SkillDef p1 = tpl.findByPoint(1);
+                if (p1 != null && !p1.options.isEmpty()) {
+                    passiveSkill = p1;
+                    break;
+                }
+            }
+        }
+        if (passiveSkill == null) {
+            throw new AssertionError("Expected a passive skill with options in nClass 1");
+        }
+        nso.server.OfflineProfile.CharacterData ch = new nso.server.OfflineProfile.CharacterData();
+        ch.nClass = 1;
+        ch.level = 50;
+        ch.recalculateStats(sc);
+        int atkBefore = ch.attackStat;
+        int accBefore = ch.accuracyStat;
+        int critBefore = ch.critStat;
+        ch.skills.put(passiveSkill.skillId, passiveSkill.point);
+        ch.recalculateStats(sc);
+        if (ch.attackStat == atkBefore && ch.accuracyStat == accBefore && ch.critStat == critBefore
+                && ch.dodgeStat == (5 + 50 * 2 + 10 * 2) && ch.passiveExpBonusPct == 0) {
+            throw new AssertionError("Expected passive skill " + passiveSkill.name + " to modify character stats");
+        }
+
+        // 3. Verify Active skill % and flat elemental damage scaling
+        int plainDmg = ch.computeAttackDamage(null);
+        int skillDmg = ch.computeAttackDamage(lv10Slash);
+        if (skillDmg < plainDmg) {
+            throw new AssertionError("Expected class skill dmg >= plain dmg: skill=" + skillDmg + " vs " + plainDmg);
+        }
+
+        // 4. Verify DropCatalog tiered config, high-level books (60..100), pre-upgrades, and 60s TTL
+        Path tempRoot = Files.createTempDirectory("nso-m3-test");
+        Path dataDir = tempRoot.resolve("data");
+        Files.createDirectories(dataDir.resolve("catalogs"));
+        Files.createDirectories(dataDir.resolve("zones"));
+        Files.createDirectories(dataDir.resolve("rules"));
+        Files.createDirectories(tempRoot.resolve("profiles"));
+        Files.copy(realData.resolve("catalogs/updateData.bin"), dataDir.resolve("catalogs/updateData.bin"));
+        Files.copy(realData.resolve("catalogs/updateMap.bin"), dataDir.resolve("catalogs/updateMap.bin"));
+        Files.copy(realData.resolve("catalogs/updateSkill.bin"), dataDir.resolve("catalogs/updateSkill.bin"));
+        Files.copy(realData.resolve("catalogs/updateItem.bin"), dataDir.resolve("catalogs/updateItem.bin"));
+        Files.copy(realData.resolve("zones/map_22.json"), dataDir.resolve("zones/map_22.json"));
+        Files.copy(realData.resolve("zones/map_10.json"), dataDir.resolve("zones/map_10.json"));
+
+        nso.server.DropCatalog dc = new nso.server.DropCatalog(dataDir.resolve("rules"));
+        if (!Files.exists(dataDir.resolve("rules/drops.json"))) {
+            throw new AssertionError("Expected drops.json to be auto-generated");
+        }
+        assertEq(60_000L, dc.dropTtlMs(), "default dropTtlMs");
+
+        nso.server.ZoneInstance.MobState normalMob = new nso.server.ZoneInstance.MobState();
+        normalMob.level = 15;
+        normalMob.levelBoss = 0;
+        assertEq(1, dc.rollDrops(normalMob, 1.0, ic).size(), "normal mob drop count");
+
+        nso.server.ZoneInstance.MobState bossMob = new nso.server.ZoneInstance.MobState();
+        bossMob.mobId = 77;
+        bossMob.level = 80;
+        bossMob.levelBoss = 3;
+        bossMob.isBoss = true;
+        bossMob.x = 200;
+        bossMob.y = 240;
+        boolean sawMultiDrop = false;
+        boolean sawUpgradedEquip = false;
+        boolean sawHighBook = false;
+        for (int trial = 0; trial < 200; trial++) {
+            List<nso.server.DropCatalog.DropCandidate> rolls = dc.rollDrops(bossMob, 1.0, ic);
+            if (rolls.size() >= 3 && rolls.size() <= 4) {
+                sawMultiDrop = true;
+            }
+            for (nso.server.DropCatalog.DropCandidate c : rolls) {
+                if (c.upgrade >= 1 && c.upgrade <= 3) {
+                    sawUpgradedEquip = true;
+                }
+                nso.server.ItemCatalog.ItemTemplate tpl = ic.get(c.templateId);
+                if (tpl != null && tpl.type == 27 && tpl.level >= 60) {
+                    sawHighBook = true;
+                }
+            }
+            if (sawMultiDrop && sawUpgradedEquip && sawHighBook) {
+                break;
+            }
+        }
+        if (!sawMultiDrop || !sawUpgradedEquip || !sawHighBook) {
+            throw new AssertionError("Expected boss rolls to produce multi-drop (" + sawMultiDrop
+                    + "), pre-upgrade equip (" + sawUpgradedEquip + "), and lv60+ book (" + sawHighBook + ")");
+        }
+
+        // 5. Verify Elite/Chief respawn promotion + Drop TTL cleanup on ZoneInstance
+        nso.server.ZoneInstance promoZone = realCs.instantiateZone(10);
+        nso.server.ZoneInstance.MobState promoMob = promoZone.mobs.get(0);
+        promoMob.templateId = 3;
+        promoMob.level = 10;
+        promoMob.baseMaxHp = 500;
+        promoMob.maxHp = 500;
+        boolean sawElite = false;
+        boolean sawChief = false;
+        for (int i = 0; i < 2000 && (!sawElite || !sawChief); i++) {
+            promoMob.hp = 0;
+            promoMob.respawnAtMs = 100L;
+            promoMob.isIce = true;
+            promoZone.collectRespawns(200L, true);
+            if (promoMob.isIce) {
+                throw new AssertionError("Expected collectRespawns to clear status flags");
+            }
+            if (promoMob.levelBoss == 1 && promoMob.maxHp == promoMob.baseMaxHp * 5) {
+                sawElite = true;
+            } else if (promoMob.levelBoss == 2 && promoMob.maxHp == promoMob.baseMaxHp * 15) {
+                sawChief = true;
+            }
+        }
+        if (!sawElite) {
+            throw new AssertionError("Expected at least 1 Elite (Tinh Anh) promotion over 2000 respawns");
+        }
+        if (!sawChief) {
+            throw new AssertionError("Expected at least 1 Chief (Thu Linh) promotion over 2000 respawns");
+        }
+        List<nso.server.ZoneInstance.DropItem> placed = promoZone.spawnDropsOnKill(bossMob, 1.0, dc, ic, 1000L);
+        assertEq(0, promoZone.collectExpiredDrops(30_000L, 60_000L).size(), "no drop expiry at 30s");
+        assertEq(placed.size(), promoZone.collectExpiredDrops(62_000L, 60_000L).size(), "all drops expire at 62s");
+
+        // 6. Live TCP integration test: class admission, upgrade check (-30/-108), buff cast (-30/-77), range, cooldown, boss multi-drop (-4 + cmd 6)
+        Files.createDirectories(tempRoot.resolve("config"));
+        Files.createDirectories(tempRoot.resolve("saves"));
+        Files.copy(realData.resolve("catalogs/versionDm.bin"), dataDir.resolve("catalogs/versionDm.bin"));
+        Files.copy(realData.resolve("rules/quests.json"), dataDir.resolve("rules/quests.json"));
+        Files.writeString(tempRoot.resolve("config/progression.json"),
+                "{\"enforceQuestLevel\":true,\"allowGmCommands\":true,\"xpMultiplier\":1.0,\"dropMultiplier\":1.0}");
+        nso.server.CatalogStore testCs = new nso.server.CatalogStore(dataDir);
+        int port;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+        OfflineServer server = new OfflineServer(port, tempRoot);
+        Thread t = Thread.ofVirtual().start(() -> {
+            try { server.start(); } catch (Exception ignored) {}
+        });
+        server.awaitReady();
+
+        try (Socket sock = new Socket("127.0.0.1", port)) {
+            sock.setSoTimeout(4000);
+            XorCodec codec = new XorCodec();
+            DataInputStream in = new DataInputStream(new BufferedInputStream(sock.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(sock.getOutputStream()));
+
+            codec.writeToServer(out, Packet.builder(-27).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("m3user").writeUTF("pass").writeUTF("2.5.1").build());
+            codec.readFromServer(in); // -28/-123 versionCheck
+            for (int sub = -122; sub <= -119; sub++) {
+                codec.writeToServer(out, Packet.builder(-28).writeByte(sub).build());
+                codec.readFromServer(in);
+            }
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-125).writeUTF("NinjaM3").writeByte(1).writeByte(0).build());
+            codec.readFromServer(in); // char list
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("NinjaM3").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            // Boost EXP so character reaches Lv 90+, teleport to Lang Kojin (10)
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/addxp 800000000000").build());
+            readUntilCmd(in, codec, (byte) -24);
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/tele 10").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            // Learn lv 90 Kage Bunshin book (547) -> if class 0, still allowed; casts via -30 / -77
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 547 1").build());
+            Packet kageAdd = readUntilCmd(in, codec, (byte) 8);
+            byte kageSlot = kageAdd.reader().readByte();
+            codec.readFromServer(in); // currency
+            codec.writeToServer(out, Packet.builder(11).writeByte(kageSlot).build());
+            readUntilCmd(in, codec, (byte) -30); // skill update + charInfo
+            Packet kageLearnToast = readUntilCmd(in, codec, (byte) -24);
+            if (!kageLearnToast.reader().readUTF().contains("Kage Bunshin")) {
+                throw new AssertionError("Expected Kage Bunshin learned toast");
+            }
+            // Cast active buff (Kage Bunshin) via cmd -30, sub -77 -> must emit charInfo (-30/-127) and buff toast
+            codec.writeToServer(out, Packet.builder(-30).writeByte(-77).build());
+            readUntilCmd(in, codec, (byte) -30);
+            Packet buffToast = readUntilCmd(in, codec, (byte) -24);
+            if (!buffToast.reader().readUTF().contains("Kích hoạt")) {
+                throw new AssertionError("Expected buff activation toast on -30/-77");
+            }
+
+            // Learn lv 10 sword attack book (40: Hiyoko) -> selects as activeSkillId, verify range check
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 40 1").build());
+            Packet bookAdd = readUntilCmd(in, codec, (byte) 8);
+            byte bSlot = bookAdd.reader().readByte();
+            codec.readFromServer(in); // currency
+            codec.writeToServer(out, Packet.builder(11).writeByte(bSlot).build());
+            readUntilCmd(in, codec, (byte) -30);
+            readUntilCmd(in, codec, (byte) -24);
+
+            nso.server.ZoneInstance z10 = testCs.instantiateZone(10);
+            int spawnedBossId = 0;
+            for (nso.server.ZoneInstance.MobState m : z10.mobs) {
+                spawnedBossId = Math.max(spawnedBossId, m.mobId + 1);
+            }
+            // Spawn World Boss on map 10 (/boss), move far away -> attack must be out of range; move close -> attack succeeds
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/boss").build());
+            readUntilCmd(in, codec, (byte) -18);
+            readUntilCmd(in, codec, (byte) -24);
+
+            // Move 1500px away from spawnX+48 -> cmd 60 should be rejected cleanly by range check
+            codec.writeToServer(out, Packet.builder(1).writeShort(z10.spawnX + 1500).writeShort(z10.spawnY).build());
+            codec.writeToServer(out, Packet.builder(60).writeByte(spawnedBossId).build());
+
+            // Walk right onto boss at spawnX+48, spawnY and defeat it -> must emit cmd -4 + extra cmd 6 drops
+            codec.writeToServer(out, Packet.builder(1).writeShort(z10.spawnX + 48).writeShort(z10.spawnY).build());
+            boolean sawKill = false;
+            boolean sawExtraDropCmd6 = false;
+            for (int swing = 0; swing < 60 && !sawKill; swing++) {
+                codec.writeToServer(out, Packet.builder(60).writeByte(spawnedBossId).build());
+                for (int r = 0; r < 12; r++) {
+                    Packet p = codec.readFromServer(in);
+                    if (p.cmd() == -4) {
+                        sawKill = true;
+                        for (int k = 0; k < 8; k++) {
+                            Packet next = codec.readFromServer(in);
+                            if (next.cmd() == 6) {
+                                sawExtraDropCmd6 = true;
+                            } else if (next.cmd() == 5) {
+                                break;
+                            }
+                        }
+                        break;
+                    } else if (p.cmd() == -1) {
+                        Thread.sleep(380);
+                        break;
+                    }
+                }
+            }
+            if (!sawKill) {
+                throw new AssertionError("Expected spawned World Boss to be defeated");
+            }
+            if (!sawExtraDropCmd6) {
+                throw new AssertionError("Expected cmd 6 extra ground drops on Boss kill");
+            }
+        } finally {
+            server.stop();
+            t.join(1000);
+        }
+    }
+
+    private static void testModule3InventoryStatsAndKenshinto() throws Exception {
+        Path realData = Path.of("d:/Project/ninjaschool-offline/data");
+        if (!Files.exists(realData.resolve("catalogs/updateItem.bin"))) {
+            return;
+        }
+        nso.server.CatalogStore realCs = new nso.server.CatalogStore(realData);
+        nso.server.ItemCatalog ic = realCs.items();
+        nso.server.SkillCatalog sc = realCs.skills();
+
+        // 1. Verify Physical vs Magic weapon options, inferSys, level scaling, and recalculateStats separation
+        nso.server.ItemCatalog.ItemTemplate kiemLv20 = ic.get(95);  // Da Loi Kiem (lv 20)
+        nso.server.ItemCatalog.ItemTemplate quatLv20 = ic.get(120); // Vu Dan Quat (lv 20)
+        if (kiemLv20 == null || quatLv20 == null || kiemLv20.isMagicWeapon() || !quatLv20.isMagicWeapon()) {
+            throw new AssertionError("Expected Kiem lv20 physical and Quat lv20 magic");
+        }
+        assertEq(1, kiemLv20.inferSys(), "Kiem inferSys Hoa (1)");
+        assertEq(3, quatLv20.inferSys(), "Quat inferSys Phong (3)");
+
+        List<int[]> kiemOpts = nso.server.OfflineProfile.CharacterData.computeItemOptions(kiemLv20, (byte) 0);
+        List<int[]> quatOpts = nso.server.OfflineProfile.CharacterData.computeItemOptions(quatLv20, (byte) 0);
+        assertEq(0, kiemOpts.get(0)[0], "Kiem uses opt 0 Ngoai cong");
+        assertEq(1, quatOpts.get(0)[0], "Quat uses opt 1 Noi cong");
+        if (kiemOpts.get(0)[1] <= 100) {
+            throw new AssertionError("Expected lv20 weapon atk > 100, got " + kiemOpts.get(0)[1]);
+        }
+
+        // Equipping Magic Quat on Physical class (nClass 1) should NOT add Magic opt 1 to physical attackStat
+        nso.server.OfflineProfile.CharacterData physChar = new nso.server.OfflineProfile.CharacterData();
+        physChar.nClass = 1;
+        physChar.level = 20;
+        physChar.recalculateStats(sc, ic);
+        int baseAtk = physChar.attackStat;
+        physChar.equipped[1] = new nso.server.OfflineProfile.BagItem(quatLv20.id, 1, (byte) 0, true);
+        physChar.recalculateStats(sc, ic);
+        int wrongWeaponAtk = physChar.attackStat;
+        physChar.equipped[1] = new nso.server.OfflineProfile.BagItem(kiemLv20.id, 1, (byte) 0, true);
+        physChar.recalculateStats(sc, ic);
+        int matchingWeaponAtk = physChar.attackStat;
+        if (matchingWeaponAtk <= wrongWeaponAtk || wrongWeaponAtk > baseAtk + 50) {
+            throw new AssertionError("Expected Physical class to gain main atk from Kiem (" + matchingWeaponAtk
+                    + "), not Quat (" + wrongWeaponAtk + ", base=" + baseAtk + ")");
+        }
+
+        // Verify Shop 34 has protection charms (242, 284, 285)
+        List<nso.server.ItemCatalog.ShopEntry> shop34 = ic.getShop(34);
+        boolean has242 = shop34.stream().anyMatch(e -> e.templateId == 242);
+        boolean has284 = shop34.stream().anyMatch(e -> e.templateId == 284);
+        boolean has285 = shop34.stream().anyMatch(e -> e.templateId == 285);
+        if (!has242 || !has284 || !has285) {
+            throw new AssertionError("Expected Shop 34 to sell 242/284/285 charms");
+        }
+
+        // 2. Live TCP test: Shop tooltip (cmd 42), Equip/Unequip (cmd 11 / 15), Box Xu (-30/-105,-104), Sort (-107,-106), Kenshinto Insurance & Split (21/20)
+        Path tempRoot = Files.createTempDirectory("nso-m3-inv-test");
+        Files.createDirectories(tempRoot.resolve("data/catalogs"));
+        Files.createDirectories(tempRoot.resolve("data/zones"));
+        Files.createDirectories(tempRoot.resolve("data/rules"));
+        Files.createDirectories(tempRoot.resolve("config"));
+        Files.createDirectories(tempRoot.resolve("saves"));
+        for (String bin : List.of("updateData.bin", "updateMap.bin", "updateSkill.bin", "updateItem.bin", "versionDm.bin")) {
+            Files.copy(realData.resolve("catalogs/" + bin), tempRoot.resolve("data/catalogs/" + bin));
+        }
+        Files.copy(realData.resolve("zones/map_22.json"), tempRoot.resolve("data/zones/map_22.json"));
+        Files.copy(realData.resolve("rules/quests.json"), tempRoot.resolve("data/rules/quests.json"));
+        Files.writeString(tempRoot.resolve("config/progression.json"),
+                "{\"enforceQuestLevel\":true,\"allowGmCommands\":true,\"xpMultiplier\":1.0,\"dropMultiplier\":1.0,\"upgradeRateMultiplier\":5.0}");
+
+        int port;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+        OfflineServer server = new OfflineServer(port, tempRoot);
+        Thread t = Thread.ofVirtual().start(() -> {
+            try { server.start(); } catch (Exception ignored) {}
+        });
+        server.awaitReady();
+
+        try (Socket sock = new Socket("127.0.0.1", port)) {
+            sock.setSoTimeout(4000);
+            XorCodec codec = new XorCodec();
+            DataInputStream in = new DataInputStream(new BufferedInputStream(sock.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(sock.getOutputStream()));
+
+            codec.writeToServer(out, Packet.builder(-27).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("inv_tester").writeUTF("pass").writeUTF("2.5.1").build());
+            codec.readFromServer(in);
+            for (int sub = -122; sub <= -119; sub++) {
+                codec.writeToServer(out, Packet.builder(-28).writeByte(sub).build());
+                codec.readFromServer(in);
+            }
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-125).writeUTF("InvTester").writeByte(1).writeByte(0).build());
+            codec.readFromServer(in);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("InvTester").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            // 2a. Shop item tooltip (cmd 42, typeUi=20 Binh khi, index=0 -> Kiem Go 194)
+            codec.writeToServer(out, Packet.builder(42).writeByte(20).writeByte(0).build());
+            Packet shopTip = readUntilCmd(in, codec, (byte) 42);
+            DataInputStream st = shopTip.reader();
+            assertEq((byte) 20, st.readByte(), "shop tooltip typeUi");
+            assertEq((byte) 0, (byte) st.readUnsignedByte(), "shop tooltip index");
+            st.readLong(); // expires
+            int pxu = st.readInt();
+            int pyen = st.readInt();
+            int pluong = st.readInt();
+            if (pyen != 100 || pxu != 0 || pluong != 0) {
+                throw new AssertionError("Expected Shop 20 slot 0 price (0 xu, 100 yen, 0 luong), got " + pxu + "/" + pyen + "/" + pluong);
+            }
+            byte shopSys = st.readByte();
+            if (shopSys < 1 || shopSys > 3) {
+                throw new AssertionError("Expected valid sys 1..3 on shop tooltip, got " + shopSys);
+            }
+            int shopOptId = st.readUnsignedByte();
+            int shopOptVal = st.readInt();
+            if (shopOptId != 0 || shopOptVal <= 0) {
+                throw new AssertionError("Expected opt 0 > 0 on Kiem Go shop tooltip");
+            }
+
+            // 2b. Buy/give Kiem Go (194), equip via cmd 11, then unequip via cmd 15
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 194 1").build());
+            Packet wpAdd = readUntilCmd(in, codec, (byte) 8);
+            byte wpSlot = wpAdd.reader().readByte();
+            codec.readFromServer(in); // currency
+            codec.writeToServer(out, Packet.builder(11).writeByte(wpSlot).build());
+            assertEq((byte) 11, readUntilCmd(in, codec, (byte) 11).cmd(), "equip reply cmd 11");
+            readUntilCmd(in, codec, (byte) -24);
+
+            codec.writeToServer(out, Packet.builder(15).writeByte(1).build()); // unequip slot 1
+            Packet unq = readUntilCmd(in, codec, (byte) 15);
+            DataInputStream uqr = unq.reader();
+            uqr.readByte(); // speed
+            uqr.readInt(); // maxHp
+            uqr.readInt(); // maxMp
+            uqr.readShort(); // level
+            uqr.readShort(); // potential
+            assertEq((byte) 1, (byte) uqr.readUnsignedByte(), "unequip equipSlot 1");
+            uqr.readUnsignedByte(); // bagSlot
+
+            // 2c. Box Xu deposit (-30/-105) and withdraw (-30/-104) + Sort Bag (-107) & Sort Box (-106)
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/addxu 5000").build());
+            readUntilCmd(in, codec, (byte) -24);
+            codec.writeToServer(out, Packet.builder(-30).writeByte(-105).writeInt(2000).build());
+            Packet boxAfterDep = readUntilCmd(in, codec, (byte) 31);
+            assertEq(2000, boxAfterDep.reader().readInt(), "boxXu after deposit 2000");
+            readUntilCmd(in, codec, (byte) -24);
+
+            codec.writeToServer(out, Packet.builder(-30).writeByte(-104).writeInt(500).build());
+            Packet boxAfterWdr = readUntilCmd(in, codec, (byte) 31);
+            assertEq(1500, boxAfterWdr.reader().readInt(), "boxXu after withdraw 500");
+            readUntilCmd(in, codec, (byte) -24);
+
+            codec.writeToServer(out, Packet.builder(-30).writeByte(-107).build()); // sort bag
+            readUntilCmd(in, codec, (byte) -24);
+            codec.writeToServer(out, Packet.builder(-30).writeByte(-106).build()); // sort box
+            readUntilCmd(in, codec, (byte) 31);
+            readUntilCmd(in, codec, (byte) -24);
+
+            // 2d. Kenshinto upgrade up to +5 (with upgradeRateMultiplier=5.0), then split (cmd 20) recovers 2 stones
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/addyen 100000").build());
+            readUntilCmd(in, codec, (byte) -24);
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 194 1").build());
+            Packet k2Add = readUntilCmd(in, codec, (byte) 8);
+            byte k2Slot = k2Add.reader().readByte();
+            codec.readFromServer(in);
+            for (int u = 1; u <= 5; u++) {
+                codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 11 1").build());
+                Packet stAdd = readUntilCmd(in, codec, (byte) 8);
+                byte stSlot = stAdd.reader().readByte();
+                codec.readFromServer(in);
+                codec.writeToServer(out, Packet.builder(21).writeBoolean(false).writeByte(k2Slot).writeByte(stSlot).build());
+                Packet upgRes = readUntilCmd(in, codec, (byte) 21);
+                DataInputStream ur = upgRes.reader();
+                assertEq((byte) 1, ur.readByte(), "upgrade +" + u + " ok");
+                ur.readInt(); ur.readInt(); ur.readInt();
+                assertEq((byte) u, ur.readByte(), "upgrade value +" + u);
+                readUntilCmd(in, codec, (byte) -30);
+                readUntilCmd(in, codec, (byte) -24);
+            }
+
+            // Split +5 Kiem Go via cmd 20 -> returns cmd 20 and recovers 2 stones (toast says 2 vien Da)
+            codec.writeToServer(out, Packet.builder(20).writeByte(k2Slot).build());
+            readUntilCmd(in, codec, (byte) 20);
+            Packet splitToast = readUntilCmd(in, codec, (byte) -24);
+            if (!splitToast.reader().readUTF().contains("2 viên Đá")) {
+                throw new AssertionError("Expected +5 split to recover 2 stones");
+            }
+        } finally {
+            server.stop();
+            t.join(1000);
+        }
+    }
+
+    private static void testModule4RecoveryAndMobAggro() throws Exception {
+        Path realData = Path.of("d:/Project/ninjaschool-offline/data");
+        if (!Files.exists(realData.resolve("catalogs/updateItem.bin"))) {
+            return;
+        }
+        Path tempRoot = Files.createTempDirectory("nso-m4-test");
+        Files.createDirectories(tempRoot.resolve("data/catalogs"));
+        Files.createDirectories(tempRoot.resolve("data/zones"));
+        Files.createDirectories(tempRoot.resolve("data/rules"));
+        Files.createDirectories(tempRoot.resolve("config"));
+        Files.createDirectories(tempRoot.resolve("saves"));
+        for (String bin : List.of("updateData.bin", "updateMap.bin", "updateSkill.bin", "updateItem.bin", "versionDm.bin")) {
+            Files.copy(realData.resolve("catalogs/" + bin), tempRoot.resolve("data/catalogs/" + bin));
+        }
+        Files.copy(realData.resolve("zones/map_22.json"), tempRoot.resolve("data/zones/map_22.json"));
+        Files.copy(realData.resolve("zones/map_10.json"), tempRoot.resolve("data/zones/map_10.json"));
+        Files.copy(realData.resolve("rules/quests.json"), tempRoot.resolve("data/rules/quests.json"));
+        Files.writeString(tempRoot.resolve("config/progression.json"),
+                "{\"enforceQuestLevel\":true,\"allowGmCommands\":true,\"xpMultiplier\":1.0,\"dropMultiplier\":1.0}");
+
+        int port;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+        OfflineServer server = new OfflineServer(port, tempRoot);
+        Thread t = Thread.ofVirtual().start(() -> {
+            try { server.start(); } catch (Exception ignored) {}
+        });
+        server.awaitReady();
+
+        try (Socket sock = new Socket("127.0.0.1", port)) {
+            sock.setSoTimeout(4000);
+            XorCodec codec = new XorCodec();
+            DataInputStream in = new DataInputStream(new BufferedInputStream(sock.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(sock.getOutputStream()));
+
+            codec.writeToServer(out, Packet.builder(-27).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("m4_tester").writeUTF("pass").writeUTF("2.5.1").build());
+            codec.readFromServer(in);
+            for (int sub = -122; sub <= -119; sub++) {
+                codec.writeToServer(out, Packet.builder(-28).writeByte(sub).build());
+                codec.readFromServer(in);
+            }
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-125).writeUTF("NinjaM4").writeByte(1).writeByte(0).build());
+            codec.readFromServer(in);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("NinjaM4").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            // 1. Level up so character survives a Lv 20 World Boss hit cleanly
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/addxp 5000000").build());
+            readUntilCmd(in, codec, (byte) -24);
+
+            // 2. Teleport to map 10 and test HP vs MP separate cooldowns
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/tele 10").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 14 2").build()); // 2x Binh HP tieu
+            Packet hpAdd = readUntilCmd(in, codec, (byte) 8);
+            byte hpSlot = hpAdd.reader().readByte();
+            codec.readFromServer(in);
+
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 19 1").build()); // 1x Binh MP tieu
+            Packet mpAdd = readUntilCmd(in, codec, (byte) 8);
+            byte mpSlot = mpAdd.reader().readByte();
+            codec.readFromServer(in);
+
+            // Use 1st HP potion -> consumed to qty 1, syncs -30
+            codec.writeToServer(out, Packet.builder(11).writeByte(hpSlot).build());
+            assertEq((byte) 8, readUntilCmd(in, codec, (byte) 8).cmd(), "1st HP potion qty=1");
+            assertEq((byte) -30, readUntilCmd(in, codec, (byte) -30).cmd(), "1st HP potion sync");
+
+            // Immediate MP potion succeeds (separate cooldown pool!)
+            codec.writeToServer(out, Packet.builder(11).writeByte(mpSlot).build());
+            assertEq((byte) 10, readUntilCmd(in, codec, (byte) 10).cmd(), "MP potion not blocked by HP cooldown");
+            assertEq((byte) -30, readUntilCmd(in, codec, (byte) -30).cmd(), "MP potion sync");
+
+            // Immediate 2nd HP potion within <1.5s is skipped by HP cooldown; wait 1.6s and use again -> succeeds
+            codec.writeToServer(out, Packet.builder(11).writeByte(hpSlot).build());
+            Thread.sleep(1600);
+            codec.writeToServer(out, Packet.builder(11).writeByte(hpSlot).build());
+            assertEq((byte) 10, readUntilCmd(in, codec, (byte) 10).cmd(), "2nd HP potion succeeds after 1.5s cooldown");
+            assertEq((byte) -30, readUntilCmd(in, codec, (byte) -30).cmd(), "2nd HP potion sync");
+
+            // 3. Eat Sashimi cao cap (249) -> 30-min food buff toast
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 249 1").build());
+            Packet foodAdd = readUntilCmd(in, codec, (byte) 8);
+            byte foodSlot = foodAdd.reader().readByte();
+            codec.readFromServer(in);
+            codec.writeToServer(out, Packet.builder(11).writeByte(foodSlot).build());
+            Packet foodToast = readUntilCmd(in, codec, (byte) -24);
+            if (!foodToast.reader().readUTF().contains("30 phút")) {
+                throw new AssertionError("Expected 30-minute food buff toast");
+            }
+
+            // 4. Spawn Boss -> 3s grace blocks immediate aggro on move; after >3s, move near Boss triggers proactive Mob Aggro (cmd -3)
+            nso.server.CatalogStore cs = new nso.server.CatalogStore(tempRoot.resolve("data"));
+            nso.server.ZoneInstance z10 = cs.instantiateZone(10);
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/boss").build());
+            readUntilCmd(in, codec, (byte) -18);
+            readUntilCmd(in, codec, (byte) -24);
+
+            // Teleport resets 3s aggro grace; wait 3.2s so grace expires + 2s food tick is also ready
+            Thread.sleep(3200);
+            codec.writeToServer(out, Packet.builder(1).writeShort(z10.spawnX + 48).writeShort(z10.spawnY).build());
+            // Food tick heals any prior or upcoming damage; trigger tick via cmd 93
+            codec.writeToServer(out, Packet.builder(93).writeUTF("NinjaM4").writeByte(0).build());
+            Packet aggroHit = readUntilCmd(in, codec, (byte) -3);
+            assertEq((byte) -3, aggroHit.cmd(), "proactive Boss aggro cmd -3");
+            readUntilCmd(in, codec, (byte) 93);
+
+            // 5. After taking Boss hit (hp < maxHp), wait 2.1s and ping cmd 93 -> Food buff ticks and restores HP!
+            codec.writeToServer(out, Packet.builder(93).writeUTF("NinjaM4").writeByte(0).build());
+            Packet beforeFood = readUntilCmd(in, codec, (byte) 93);
+            DataInputStream br = beforeFood.reader();
+            br.readInt(); br.readUTF(); br.readShort(); br.readByte(); br.readByte(); br.readByte();
+            int hpBefore = br.readInt();
+            int maxHpBefore = br.readInt();
+
+            // Move away out of boss aggro (>300px) so boss doesn't hit again while checking food heal
+            codec.writeToServer(out, Packet.builder(1).writeShort(z10.spawnX + 500).writeShort(z10.spawnY).build());
+            Thread.sleep(2150);
+            codec.writeToServer(out, Packet.builder(93).writeUTF("NinjaM4").writeByte(0).build());
+            Packet afterFood = readUntilCmd(in, codec, (byte) 93);
+            DataInputStream ar = afterFood.reader();
+            ar.readInt(); ar.readUTF(); ar.readShort(); ar.readByte(); ar.readByte(); ar.readByte();
+            int hpAfter = ar.readInt();
+            if (hpBefore < maxHpBefore && hpAfter <= hpBefore) {
+                throw new AssertionError("Expected food buff to heal after 2s tick: before=" + hpBefore + ", after=" + hpAfter);
+            }
+        } finally {
+            server.stop();
+            t.join(1000);
+        }
+    }
+
+    private static void testCumulativeExpMatchesClientTable() throws Exception {
+        Path realData = Path.of("d:/Project/ninjaschool-offline/data");
+        if (!Files.exists(realData.resolve("catalogs/updateData.bin"))) {
+            return;
+        }
+        nso.server.CatalogStore realCs = new nso.server.CatalogStore(realData);
+        long[] exps = realCs.quests().levelExps();
+        if (exps.length < 10 || exps[1] != 200L || exps[2] != 600L || exps[3] != 1200L) {
+            throw new AssertionError("Expected updateData.bin level EXP table [0, 200, 600, 1200...]");
+        }
+
+        // 1. Legacy remainder-exp save migration (e.g., level 4 with exp=50 -> cumulative exp 2050)
+        nso.server.OfflineProfile.CharacterData legacy = new nso.server.OfflineProfile.CharacterData();
+        legacy.level = 4;
+        legacy.exp = 50L;
+        legacy.normalizeLegacyExp(exps);
+        assertEq(4, legacy.level, "migrated legacy level remains 4");
+        assertEq(2050L, legacy.exp, "migrated legacy cumulative exp 2050");
+
+        // 2. TCP test: Reach Lv 2 (+300 exp), complete Task 2 (Scarecrow 5 hits + report Tajima +700 exp) -> sendCharInfo sends cumulative EXP (1000+, never resetting to 50)
+        Path tempRoot = Files.createTempDirectory("nso-exp-test");
+        Files.createDirectories(tempRoot.resolve("data/catalogs"));
+        Files.createDirectories(tempRoot.resolve("data/zones"));
+        Files.createDirectories(tempRoot.resolve("data/rules"));
+        Files.createDirectories(tempRoot.resolve("config"));
+        Files.createDirectories(tempRoot.resolve("saves"));
+        for (String bin : List.of("updateData.bin", "updateMap.bin", "updateSkill.bin", "updateItem.bin", "versionDm.bin")) {
+            Files.copy(realData.resolve("catalogs/" + bin), tempRoot.resolve("data/catalogs/" + bin));
+        }
+        Files.copy(realData.resolve("zones/map_22.json"), tempRoot.resolve("data/zones/map_22.json"));
+        Files.copy(realData.resolve("rules/quests.json"), tempRoot.resolve("data/rules/quests.json"));
+        Files.writeString(tempRoot.resolve("config/progression.json"),
+                "{\"enforceQuestLevel\":true,\"allowGmCommands\":true,\"xpMultiplier\":1.0,\"dropMultiplier\":1.0}");
+
+        int port;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+        OfflineServer server = new OfflineServer(port, tempRoot);
+        Thread t = Thread.ofVirtual().start(() -> {
+            try { server.start(); } catch (Exception ignored) {}
+        });
+        server.awaitReady();
+
+        try (Socket sock = new Socket("127.0.0.1", port)) {
+            sock.setSoTimeout(4000);
+            XorCodec codec = new XorCodec();
+            DataInputStream in = new DataInputStream(new BufferedInputStream(sock.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(sock.getOutputStream()));
+
+            codec.writeToServer(out, Packet.builder(-27).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("exp_tester").writeUTF("pass").writeUTF("2.5.1").build());
+            codec.readFromServer(in);
+            for (int sub = -122; sub <= -119; sub++) {
+                codec.writeToServer(out, Packet.builder(-28).writeByte(sub).build());
+                codec.readFromServer(in);
+            }
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-125).writeUTF("ExpTester").writeByte(1).writeByte(0).build());
+            codec.readFromServer(in);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("ExpTester").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            // Give 300 XP (Lv 2: 200 <= 300 < 800), switch to Task 2 (Scarecrow)
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/addxp 300").build());
+            readUntilCmd(in, codec, (byte) -24);
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/task 2").build());
+            readUntilCmd(in, codec, (byte) -24);
+
+            // Accept Task 2 at Tajima (12), equip wooden sword (194), hit Scarecrow (mob 0) 5 times, turn in at Tajima (12)
+            codec.writeToServer(out, Packet.builder(40).writeShort(12).build());
+            readUntilCmd(in, codec, (byte) 40);
+            codec.writeToServer(out, Packet.builder(29).writeByte(0).writeByte(12).writeByte(0).writeByte(0).build());
+            readUntilCmd(in, codec, (byte) 47);
+
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 194 1").build());
+            Packet wpAdd = readUntilCmd(in, codec, (byte) 8);
+            byte wpSlot = wpAdd.reader().readByte();
+            codec.readFromServer(in);
+            codec.writeToServer(out, Packet.builder(11).writeByte(wpSlot).build());
+            readUntilCmd(in, codec, (byte) 48); // equip step 0 -> step 1 (hit scarecrow 5x)
+
+            for (int hit = 1; hit <= 5; hit++) {
+                codec.writeToServer(out, Packet.builder(60).writeByte(0).build());
+                readUntilCmd(in, codec, (byte) 50);
+            }
+            readUntilCmd(in, codec, (byte) 48); // step 1 -> step 2 (report Tajima)
+
+            codec.writeToServer(out, Packet.builder(40).writeShort(12).build());
+            readUntilCmd(in, codec, (byte) 40);
+            codec.writeToServer(out, Packet.builder(29).writeByte(0).writeByte(12).writeByte(0).writeByte(0).build());
+            readUntilCmd(in, codec, (byte) 49);
+
+            // Client receives sendCharInfo (-30 / -127) because Task 2 (+700 exp -> >= 1000 exp) leveled 2 -> 3!
+            Packet charInfo = null;
+            for (int k = 0; k < 20; k++) {
+                Packet p = codec.readFromServer(in);
+                if (p.cmd() == -30) {
+                    DataInputStream dr = p.reader();
+                    if (dr.readByte() == -127) {
+                        charInfo = p;
+                        break;
+                    }
+                }
+            }
+            if (charInfo == null) {
+                throw new AssertionError("Expected sendCharInfo (-30/-127) on quest level-up");
+            }
+            DataInputStream ci = charInfo.reader();
+            ci.readByte(); // -127
+            ci.readInt(); ci.readUTF(); ci.readByte(); ci.readByte(); ci.readShort(); ci.readByte(); ci.readUTF();
+            ci.readByte(); ci.readByte();
+            ci.readInt(); ci.readInt(); ci.readInt(); ci.readInt();
+            long sentCumulativeExp = ci.readLong();
+            if (sentCumulativeExp < 1000L) {
+                throw new AssertionError("Expected cumulative EXP >= 1000 (Lv 3) in sendCharInfo, got " + sentCumulativeExp);
+            }
+        } finally {
+            server.stop();
+            t.join(1000);
+        }
+    }
+
+    private static void testHudQuestAndTimedEffectPackets() throws Exception {
+        Path realData = Path.of("d:/Project/ninjaschool-offline/data");
+        if (!Files.exists(realData.resolve("catalogs/updateData.bin"))) {
+            return;
+        }
+        Path tempRoot = Files.createTempDirectory("nso-hud-test-");
+        Files.createDirectories(tempRoot.resolve("data/catalogs"));
+        Files.createDirectories(tempRoot.resolve("data/zones"));
+        Files.createDirectories(tempRoot.resolve("data/rules"));
+        Files.createDirectories(tempRoot.resolve("config"));
+        Files.createDirectories(tempRoot.resolve("saves"));
+        for (String bin : List.of("updateData.bin", "updateMap.bin", "updateSkill.bin", "updateItem.bin", "versionDm.bin")) {
+            Files.copy(realData.resolve("catalogs/" + bin), tempRoot.resolve("data/catalogs/" + bin));
+        }
+        Files.copy(realData.resolve("zones/map_22.json"), tempRoot.resolve("data/zones/map_22.json"));
+        Files.copy(realData.resolve("rules/quests.json"), tempRoot.resolve("data/rules/quests.json"));
+        Files.writeString(tempRoot.resolve("config/progression.json"),
+                "{\"enforceQuestLevel\":true,\"allowGmCommands\":true,\"xpMultiplier\":1.0,\"dropMultiplier\":1.0}");
+
+        int port;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+        OfflineServer server = new OfflineServer(port, tempRoot);
+        Thread t = Thread.ofVirtual().start(() -> {
+            try {
+                server.start();
+            } catch (Exception ignored) {}
+        });
+        server.awaitReady();
+
+        nso.server.CatalogStore realCs = new nso.server.CatalogStore(realData);
+        try (Socket sock = new Socket("127.0.0.1", port)) {
+            sock.setSoTimeout(3000);
+            DataInputStream in = new DataInputStream(new BufferedInputStream(sock.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(sock.getOutputStream()));
+            XorCodec codec = new XorCodec();
+
+            codec.writeToServer(out, Packet.builder(-27).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("hudtester").writeUTF("x").writeUTF("v").build());
+            codec.readFromServer(in);
+            for (int sub = -122; sub <= -119; sub++) {
+                codec.writeToServer(out, Packet.builder(-28).writeByte(sub).build());
+                codec.readFromServer(in);
+            }
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-125).writeUTF("NinjaHUD").writeByte(1).writeByte(0).build());
+            codec.readFromServer(in);
+
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("NinjaHUD").build());
+            Packet charInfo = null;
+            for (int i = 0; i < 32; i++) {
+                Packet p = codec.readFromServer(in);
+                if (p.cmd() == -30) {
+                    DataInputStream dr = p.reader();
+                    if (dr.readByte() == -127) {
+                        charInfo = p;
+                        break;
+                    }
+                }
+            }
+            if (charInfo == null) {
+                throw new AssertionError("Expected -30/-127 CharInfo on login");
+            }
+            DataInputStream ci = charInfo.reader();
+            ci.readByte(); // -127
+            ci.readInt(); ci.readUTF(); ci.readByte(); ci.readByte(); ci.readShort(); ci.readByte(); ci.readUTF();
+            ci.readByte(); ci.readByte();
+            ci.readInt(); ci.readInt(); ci.readInt(); ci.readInt();
+            ci.readLong(); ci.readLong();
+            ci.readShort(); ci.readShort(); ci.readByte(); ci.readShort();
+            ci.readShort(); ci.readShort(); ci.readInt(); ci.readInt(); ci.readShort();
+            int skCnt = ci.readUnsignedByte();
+            for (int i = 0; i < skCnt; i++) ci.readShort();
+            ci.readInt(); ci.readInt(); ci.readInt();
+            int bagSz = ci.readUnsignedByte();
+            for (int i = 0; i < bagSz; i++) {
+                int tid = ci.readShort();
+                if (tid != -1) {
+                    ci.readBoolean(); // isLock
+                    nso.server.ItemCatalog.ItemTemplate tpl = realCs.items().get(tid);
+                    if (tpl != null && tpl.hasUpgradeByte()) {
+                        ci.readByte(); // upgrade
+                    }
+                    ci.readBoolean(); // isExpires
+                    ci.readShort(); // quantity
+                }
+            }
+            for (int i = 0; i < 16; i++) {
+                if (ci.readShort() != -1) {
+                    ci.readByte(); ci.readByte();
+                }
+            }
+            boolean isHuman = ci.readBoolean();
+            boolean isNhanban = ci.readBoolean();
+            assertEq(Boolean.TRUE, isHuman, "CharInfo isHuman enables top-left Quest HUD (bp.A())");
+            assertEq(Boolean.FALSE, isNhanban, "CharInfo isNhanban=false");
+            readUntilCmd(in, codec, (byte) -18);
+
+            // Check -30 / -65 RMS fallback for KSkill
+            codec.writeToServer(out, Packet.builder(-30).writeByte(-65).writeUTF("KSkill").build());
+            Packet rmsResp = readUntilCmd(in, codec, (byte) -30);
+            DataInputStream rr = rmsResp.reader();
+            assertEq((byte) -65, rr.readByte(), "RMS -65 subcommand");
+            assertEq("KSkill", rr.readUTF(), "RMS key name");
+            assertEq(0, rr.readInt(), "RMS empty fallback byte len");
+
+            // Check cmd 47 targetCounts on Task 2 (Bu nhin = 5)
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/task 2").build());
+            readUntilCmd(in, codec, (byte) -24);
+            codec.writeToServer(out, Packet.builder(40).writeShort(12).build());
+            readUntilCmd(in, codec, (byte) 40);
+            codec.writeToServer(out, Packet.builder(29).writeByte(0).writeByte(12).writeByte(0).writeByte(0).build());
+            Packet taskPkt = readUntilCmd(in, codec, (byte) 47);
+            DataInputStream tr = taskPkt.reader();
+            assertEq((short) 2, tr.readShort(), "taskId=2");
+            tr.readByte(); tr.readUTF(); tr.readUTF();
+            int subCount = tr.readUnsignedByte();
+            for (int i = 0; i < subCount; i++) tr.readUTF();
+            assertEq((short) 0, tr.readShort(), "initial mainTaskCount=0");
+            tr.readShort(); // step 0 spacer (-1)
+            assertEq((short) 5, tr.readShort(), "step 1 targetCount=5 for Bu nhin");
+
+            // Check Food AddEffect (-30 / -101) & EditEffect (-30 / -100)
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 249 1").build());
+            Packet sashAdd = readUntilCmd(in, codec, (byte) 8);
+            byte sashSlot = sashAdd.reader().readByte();
+            codec.readFromServer(in); // toast
+
+            codec.writeToServer(out, Packet.builder(11).writeByte(sashSlot).build());
+            Packet effAdd = null;
+            for (int i = 0; i < 12; i++) {
+                Packet p = codec.readFromServer(in);
+                if (p.cmd() == -30) {
+                    DataInputStream er = p.reader();
+                    byte sub = er.readByte();
+                    if (sub == -101) {
+                        effAdd = p;
+                        break;
+                    }
+                }
+            }
+            if (effAdd == null) throw new AssertionError("Expected -30/-101 AddEffect when eating Sashimi");
+            DataInputStream ear = effAdd.reader();
+            ear.readByte(); // -101
+            assertEq((byte) 3, ear.readByte(), "Sashimi effId=3 (icon 956)");
+            assertEq(0, ear.readInt(), "elapsedSec=0");
+            assertEq(30 * 60 * 1000, ear.readInt(), "durationMs=1800000 (30 min)");
+            readUntilCmd(in, codec, (byte) -24);
+
+            // Eating starter Com nam (slot 2) while Sashimi is active sends -30/-100 EditEffect effId=0
+            codec.writeToServer(out, Packet.builder(11).writeByte(2).build());
+            Packet effEdit = null;
+            for (int i = 0; i < 12; i++) {
+                Packet p = codec.readFromServer(in);
+                if (p.cmd() == -30) {
+                    DataInputStream er = p.reader();
+                    byte sub = er.readByte();
+                    if (sub == -100) {
+                        effEdit = p;
+                        break;
+                    }
+                }
+            }
+            if (effEdit == null) throw new AssertionError("Expected -30/-100 EditEffect when replacing active Food");
+            DataInputStream eer = effEdit.reader();
+            eer.readByte(); // -100
+            assertEq((byte) 0, eer.readByte(), "Com nam effId=0 (icon 953)");
+            readUntilCmd(in, codec, (byte) -24);
+
+            // Check Support Buff Skill (book 547 -> Kage Bunshin -> effId 25) sends -30/-101
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/addxp 800000000000").build());
+            readUntilCmd(in, codec, (byte) -24);
+            codec.writeToServer(out, Packet.builder(-23).writeUTF("/item 547 1").build());
+            Packet kageAdd = readUntilCmd(in, codec, (byte) 8);
+            byte kageSlot = kageAdd.reader().readByte();
+            codec.readFromServer(in); // toast
+            codec.writeToServer(out, Packet.builder(11).writeByte(kageSlot).build());
+            readUntilCmd(in, codec, (byte) -30); // skill update + charInfo
+            readUntilCmd(in, codec, (byte) -24); // learned toast
+
+            codec.writeToServer(out, Packet.builder(-30).writeByte(-77).build());
+            Packet buffAdd = null;
+            for (int i = 0; i < 16; i++) {
+                Packet p = codec.readFromServer(in);
+                if (p.cmd() == -30) {
+                    DataInputStream er = p.reader();
+                    byte sub = er.readByte();
+                    if (sub == -101) {
+                        buffAdd = p;
+                        break;
+                    }
+                }
+            }
+            if (buffAdd == null) throw new AssertionError("Expected -30/-101 AddEffect for Kage Bunshin buff");
+            DataInputStream bar = buffAdd.reader();
+            bar.readByte(); // -101
+            assertEq((byte) 25, bar.readByte(), "Kage Bunshin effId=25 (icon 1248)");
+            readUntilCmd(in, codec, (byte) -24);
+        } finally {
+            server.stop();
+            t.join(1000);
         }
     }
 

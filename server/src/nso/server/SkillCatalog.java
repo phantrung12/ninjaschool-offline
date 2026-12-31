@@ -5,6 +5,7 @@ import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,11 +15,22 @@ import java.util.Map;
  */
 public final class SkillCatalog {
 
+    public static final class SkillOption {
+        public final int optionTemplateId;
+        public final int param;
+
+        public SkillOption(int optionTemplateId, int param) {
+            this.optionTemplateId = optionTemplateId;
+            this.param = param;
+        }
+    }
+
     public static final class SkillDef {
         public final int skillId;
         public final int nClass;
         public final int templateId;
         public final String name;
+        public final String description;
         public final int type;
         public final int maxPoint;
         public final int point;
@@ -28,15 +40,26 @@ public final class SkillCatalog {
         public final int dx;
         public final int dy;
         public final int maxFight;
+        public final List<SkillOption> options;
 
         public SkillDef(
                 int skillId, int nClass, int templateId, String name, int type, int maxPoint,
                 int point, int levelRequire, int manaUse, int coolDownMs, int dx, int dy, int maxFight
         ) {
+            this(skillId, nClass, templateId, name, "", type, maxPoint,
+                    point, levelRequire, manaUse, coolDownMs, dx, dy, maxFight, List.of());
+        }
+
+        public SkillDef(
+                int skillId, int nClass, int templateId, String name, String description,
+                int type, int maxPoint, int point, int levelRequire, int manaUse, int coolDownMs,
+                int dx, int dy, int maxFight, List<SkillOption> options
+        ) {
             this.skillId = skillId;
             this.nClass = nClass;
             this.templateId = templateId;
             this.name = name;
+            this.description = description != null ? description : "";
             this.type = type;
             this.maxPoint = maxPoint;
             this.point = point;
@@ -46,6 +69,38 @@ public final class SkillCatalog {
             this.dx = dx;
             this.dy = dy;
             this.maxFight = maxFight;
+            this.options = options != null ? Collections.unmodifiableList(new ArrayList<>(options)) : List.of();
+        }
+
+        public int getOptionParam(int optionTemplateId) {
+            int total = 0;
+            for (SkillOption opt : options) {
+                if (opt.optionTemplateId == optionTemplateId) {
+                    total += opt.param;
+                }
+            }
+            return total;
+        }
+
+        public boolean hasOption(int optionTemplateId) {
+            for (SkillOption opt : options) {
+                if (opt.optionTemplateId == optionTemplateId) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public boolean isPassiveSkill() {
+            return type == 0;
+        }
+
+        public boolean isCombatSkill() {
+            return type == 1;
+        }
+
+        public boolean isSupportSkill() {
+            return type >= 2;
         }
     }
 
@@ -71,6 +126,11 @@ public final class SkillCatalog {
                     return s;
                 }
             }
+            for (SkillDef s : levels) {
+                if (s.point > 0) {
+                    return s;
+                }
+            }
             return levels.isEmpty() ? null : levels.get(0);
         }
     }
@@ -86,6 +146,7 @@ public final class SkillCatalog {
         }
     }
 
+    private final List<String> optionTemplateNames = new ArrayList<>();
     private final List<NClassDef> classes = new ArrayList<>();
     private final Map<Integer, SkillDef> bySkillId = new LinkedHashMap<>();
 
@@ -99,9 +160,9 @@ public final class SkillCatalog {
         DataInputStream dis = new DataInputStream(new ByteArrayInputStream(bytes));
         try {
             dis.readByte(); // skillVersion
-            int optCount = dis.readByte();
+            int optCount = dis.readUnsignedByte();
             for (int i = 0; i < optCount; i++) {
-                dis.readUTF();
+                optionTemplateNames.add(dis.readUTF());
             }
             int nClassCount = dis.readUnsignedByte();
             for (int c = 0; c < nClassCount; c++) {
@@ -114,7 +175,7 @@ public final class SkillCatalog {
                     int maxPoint = dis.readByte();
                     int type = dis.readByte();
                     dis.readShort(); // iconId
-                    dis.readUTF(); // description
+                    String description = dis.readUTF();
                     SkillTemplateDef tpl = new SkillTemplateDef(c, id, name, maxPoint, type);
 
                     int levelCount = dis.readByte();
@@ -128,13 +189,15 @@ public final class SkillCatalog {
                         int dy = dis.readShort();
                         int maxFight = dis.readByte();
                         int skOptCount = dis.readByte();
+                        List<SkillOption> opts = new ArrayList<>(Math.max(0, skOptCount));
                         for (int o = 0; o < skOptCount; o++) {
-                            dis.readShort(); // param
-                            dis.readByte(); // optionTemplateId
+                            int param = dis.readShort();
+                            int optionTemplateId = dis.readUnsignedByte();
+                            opts.add(new SkillOption(optionTemplateId, param));
                         }
                         SkillDef def = new SkillDef(
-                                skillId, c, id, name, type, maxPoint,
-                                point, levelReq, manaUse, coolDown, dx, dy, maxFight
+                                skillId, c, id, name, description, type, maxPoint,
+                                point, levelReq, manaUse, coolDown, dx, dy, maxFight, opts
                         );
                         tpl.levels.add(def);
                         bySkillId.put(skillId, def);
@@ -181,28 +244,82 @@ public final class SkillCatalog {
     }
 
     /**
+     * Validates whether adding points to currentSkillId is permitted for charLevel.
+     * Returns null when valid, or a localized error message otherwise.
+     */
+    public String upgradeCheckError(int currentSkillId, int pointsToAdd, int charLevel) {
+        SkillDef cur = bySkillId.get(currentSkillId);
+        if (cur == null) {
+            return null;
+        }
+        if (cur.point >= cur.maxPoint || cur.point + pointsToAdd > cur.maxPoint) {
+            return "Kỹ năng " + cur.name + " đã đạt cấp tối đa (" + cur.maxPoint + ").";
+        }
+        int nextId = nextUpgradeSkillId(currentSkillId, pointsToAdd);
+        if (nextId < 0) {
+            return "Không thể nâng cấp kỹ năng " + cur.name + ".";
+        }
+        SkillDef next = bySkillId.get(nextId);
+        if (next != null && next.levelRequire > charLevel) {
+            return "Cần đạt cấp " + next.levelRequire + " để nâng " + next.name + "!";
+        }
+        return null;
+    }
+
+    /**
      * Finds the skillId for the next level of a currently known skillId, or returns -1 if capped/unknown.
      */
     public int nextUpgradeSkillId(int currentSkillId, int pointsToAdd) {
         SkillDef cur = bySkillId.get(currentSkillId);
-        if (cur == null) {
+        if (cur == null || pointsToAdd <= 0) {
             return -1;
         }
         NClassDef nc = getNClass(cur.nClass);
         if (nc == null) {
             return -1;
         }
-        int targetPoint = Math.min(cur.maxPoint, cur.point + pointsToAdd);
-        if (targetPoint <= cur.point) {
+        int targetPoint = cur.point + pointsToAdd;
+        if (targetPoint <= cur.point || targetPoint > cur.maxPoint) {
             return -1;
         }
         for (SkillTemplateDef tpl : nc.templates) {
             if (tpl.id == cur.templateId) {
                 SkillDef next = tpl.findByPoint(targetPoint);
-                return next != null ? next.skillId : -1;
+                return (next != null && next.point == targetPoint) ? next.skillId : -1;
             }
         }
         return -1;
+    }
+
+    /**
+     * Sums all SkillOption parameters from learned passive skills (type == 0, point > 0).
+     */
+    public Map<Integer, Integer> collectPassiveOptions(Map<Integer, Integer> learnedSkills) {
+        Map<Integer, Integer> totals = new LinkedHashMap<>();
+        if (learnedSkills == null || learnedSkills.isEmpty()) {
+            return totals;
+        }
+        for (Integer skillId : learnedSkills.keySet()) {
+            SkillDef def = bySkillId.get(skillId);
+            if (def != null && def.type == 0 && def.point > 0) {
+                for (SkillOption opt : def.options) {
+                    totals.merge(opt.optionTemplateId, opt.param, Integer::sum);
+                }
+            }
+        }
+        return totals;
+    }
+
+    /**
+     * Returns cyclic element ID for a ninja class: 1=Hoa (Fire), 2=Bang (Ice), 3=Phong (Wind).
+     */
+    public static int getElementForNClass(int nClass) {
+        return switch (nClass) {
+            case 1, 2 -> 1; // Hoa
+            case 3, 4 -> 2; // Bang
+            case 5, 6 -> 3; // Phong
+            default -> 0;
+        };
     }
 
     /**
@@ -212,23 +329,43 @@ public final class SkillCatalog {
         if (itemName == null) {
             return null;
         }
-        String norm = itemName.toLowerCase();
+        String norm = itemName.toLowerCase().trim();
+        String stripped = norm
+                .replace("sách võ công", "")
+                .replace("bí kíp", "")
+                .replace("nhẫn thuật", "")
+                .trim();
         NClassDef nc = getNClass(nClass);
         if (nc != null) {
-            for (SkillTemplateDef tpl : nc.templates) {
-                if (tpl.name != null && norm.contains(tpl.name.toLowerCase())) {
-                    return tpl.findByPoint(1);
-                }
+            SkillDef match = matchTemplateInClass(nc, norm, stripped);
+            if (match != null) {
+                return match;
             }
         }
         for (NClassDef c : classes) {
-            for (SkillTemplateDef tpl : c.templates) {
-                if (tpl.name != null && norm.contains(tpl.name.toLowerCase())) {
-                    return tpl.findByPoint(1);
-                }
+            SkillDef match = matchTemplateInClass(c, norm, stripped);
+            if (match != null) {
+                return match;
             }
         }
         return null;
+    }
+
+    private static SkillDef matchTemplateInClass(NClassDef nc, String normBook, String strippedBook) {
+        for (SkillTemplateDef tpl : nc.templates) {
+            if (tpl.name == null) {
+                continue;
+            }
+            String tLower = tpl.name.toLowerCase().trim();
+            if (normBook.contains(tLower) || (!strippedBook.isEmpty() && tLower.contains(strippedBook))) {
+                return tpl.findByPoint(1);
+            }
+        }
+        return null;
+    }
+
+    public List<String> optionTemplateNames() {
+        return Collections.unmodifiableList(optionTemplateNames);
     }
 
     public int count() {

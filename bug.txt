@@ -1,5 +1,2 @@
-- một số map đang không mở được Bản đồ(cả bấm vào minimap ở góc trên bên phải và vào menu tổng hợp=> bản đồ đều không mở được)
-- Rừng trúc Utra(id:5) đang không có mũi tên chuyến map tiếp theo (rừng mishima id:7)
-- khi tele đến map id:7 bị lỗi đen và loading
-- map 8 (Sông Watamaro) lại có quái Heo rừng lv29
-- đi từ động tamatamo sang đền harumoto nhưng không quay lại được động tamatamo. vị trí mũi tên ở cuối map đền harumoto đi vào nhưng không chuyển map
+- đánh quái đang liên tục rơi vật phẩm, cần chỉnh lại tỷ lệ rơi vật phẩm. với các vật phẩm nhiệm vụ(ví dụ như lông nhím, da thỏ,...) thì chỉ cần đánh chết quái là đc +1 luôn, như thế thì dễ quá, cần điều chỉnh lại
+- đánh quái cấp thấp(như ốc sên, thỏ, nhím) thì rơi cả đá 5, có lúc rơi cả vật phẩm (tôi nhặt được cả găng tay bát giới +1 là cái gì??? bấm vào thì không có thông số như công thủ, kích, kháng mà chỉ có giới tính, hệ, cấp sử dụng). xem lại bug này giúp tôi

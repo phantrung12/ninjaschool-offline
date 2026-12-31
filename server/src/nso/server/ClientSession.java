@@ -25,6 +25,13 @@ public final class ClientSession implements Runnable {
     private static final long MOB_RESPAWN_DELAY_MS = 5000L;
     private static final long MOB_COUNTER_COOLDOWN_MS = 1800L;
     private static final long BOT_ACT_COOLDOWN_MS = 2000L;
+    private static final long POTION_COOLDOWN_MS = 1500L;
+    private static final long FOOD_DURATION_MS = 30L * 60L * 1000L;
+    private static final long FOOD_TICK_MS = 2000L;
+    private static final long AGGRO_GRACE_MS = 3000L;
+    private static final int AGGRO_RANGE_X = 160;
+    private static final int AGGRO_RANGE_Y = 90;
+    private static final int MAX_AGGRO_MOBS_PER_TICK = 2;
 
     // Online-only client commands rejected softly with an offline notice.
     private static final Set<Integer> ONLINE_ONLY_CMDS = Set.of(
@@ -111,8 +118,9 @@ public final class ClientSession implements Runnable {
             case 11 -> handleUseOrEquipItem(pkt);
             case 13 -> handleBuyItem(pkt);
             case 14 -> handleSellItem(pkt);
-            case 15 -> handleBagToBox(pkt);
+            case 15 -> handleUnequipItem(pkt);
             case 16 -> handleBoxToBag(pkt);
+            case 17 -> handleBagToBox(pkt);
             case 19 -> handleCombineStones(pkt);
             case 20 -> handleSplitItem(pkt);
             case 21 -> handleUpgradeUi(pkt);
@@ -284,6 +292,13 @@ public final class ClientSession implements Runnable {
                     sendToast("Không đủ điểm kỹ năng.");
                     return;
                 }
+                if (catalogs.skills() != null) {
+                    String err = catalogs.skills().upgradeCheckError(skillId, count, activeChar.level);
+                    if (err != null) {
+                        sendToast(err);
+                        return;
+                    }
+                }
                 int upgradedId = catalogs.skills() != null
                         ? catalogs.skills().nextUpgradeSkillId(skillId, count)
                         : -1;
@@ -298,12 +313,19 @@ public final class ClientSession implements Runnable {
                     activeChar.skills.put(skillId, activeChar.skills.getOrDefault(skillId, 1) + count);
                 }
                 activeChar.skillPoint -= count;
+                activeChar.recalculateStats(catalogs.skills());
                 sendSkillUpdatePacket();
                 sendCharInfo();
                 sendToast("Đã nâng cấp kỹ năng!");
                 onQuestAction("add_skill", skillId);
                 autoSave();
             }
+            case -107 -> handleSortBag();
+            case -106 -> handleSortBox();
+            case -105 -> handleBoxXuTransfer(r, true);
+            case -104 -> handleBoxXuTransfer(r, false);
+            case -77 -> handleCastSupportSkill(activeChar.activeSkillId, List.of()); // Client self/buff cast (dq.d)
+            case -65 -> handleRmsLoad(r); // Client KSkill/OSkill/CSkill shortcut query on login
             case -103 -> { // Client requests UI content (box = 4, or shop typeUi = 6..34)
                 if (r.available() < 1) {
                     return;
@@ -320,12 +342,16 @@ public final class ClientSession implements Runnable {
     }
 
     private void enterGameWithActiveChar() throws IOException {
+        activeChar.normalizeLegacyExp(catalogs.quests() != null ? catalogs.quests().levelExps() : null);
+        activeChar.recalculateStats(catalogs.skills(), catalogs.items());
+        syncAppearanceFromEquipment();
         codec.writeToClient(out, Packet.builder(-16).build());
         sendCharInfo();
         enterZone(activeChar.mapId, activeChar.x, activeChar.y, false);
         if (activeChar.mainTaskAccepted) {
             sendMainTaskPacket();
         }
+        sendActiveEffectsToClient();
     }
 
     private void enterZone(int targetMapId, int targetX, int targetY, boolean sendClear) throws IOException {
@@ -338,6 +364,7 @@ public final class ClientSession implements Runnable {
         activeChar.mapId = next.mapId;
         activeChar.x = targetX > 0 ? targetX : next.spawnX;
         activeChar.y = targetY > 0 ? targetY : next.spawnY;
+        activeChar.aggroGraceUntilMs = System.currentTimeMillis() + AGGRO_GRACE_MS;
 
         if (sendClear) {
             codec.writeToClient(out, Packet.builder(-16).build());
@@ -479,13 +506,17 @@ public final class ClientSession implements Runnable {
             autoSave();
             return;
         }
-        int slot = activeChar.addBagItem(drop.templateId, 1, false, catalogs.items());
+        int slot = activeChar.addBagItem(drop.templateId, 1, drop.upgrade, false, catalogs.items());
         if (slot < 0) {
             sendToast("Hành trang đã đầy!");
             return;
         }
         codec.writeToClient(out, Packet.builder(-14).writeShort(itemMapId).build());
         sendAddItem(slot, activeChar.bag[slot]);
+        ItemCatalog.ItemTemplate tpl = catalogs.items() != null ? catalogs.items().get(drop.templateId) : null;
+        if (tpl != null && (drop.upgrade > 0 || (tpl.type == 27 && tpl.level >= 60))) {
+            sendToast("Nhặt được " + tpl.name + (drop.upgrade > 0 ? " (+" + drop.upgrade + ")" : "") + "!");
+        }
         autoSave();
     }
 
@@ -515,6 +546,7 @@ public final class ClientSession implements Runnable {
         }
         activeChar.hp = activeChar.maxHp;
         activeChar.mp = activeChar.maxMp;
+        activeChar.aggroGraceUntilMs = System.currentTimeMillis() + AGGRO_GRACE_MS;
         codec.writeToClient(out, Packet.builder(72)
                 .writeByte(0)
                 .writeShort(activeChar.x)
@@ -532,6 +564,7 @@ public final class ClientSession implements Runnable {
         }
         activeChar.hp = activeChar.maxHp;
         activeChar.mp = activeChar.maxMp;
+        activeChar.aggroGraceUntilMs = System.currentTimeMillis() + AGGRO_GRACE_MS;
         int destMap = catalogs.hasZone(activeChar.saveMapId) ? activeChar.saveMapId : 22;
         codec.writeToClient(out, Packet.builder(72)
                 .writeByte(0)
@@ -560,16 +593,53 @@ public final class ClientSession implements Runnable {
             return;
         }
 
-        if (tpl.type == 16 || tpl.type == 17 || tpl.type == 18) { // HP / MP / Food
-            int restore = (tpl.level + 1) * 60;
-            if (tpl.type == 16 || tpl.type == 18) {
+        if (tpl.type == 16 || tpl.type == 17) { // Instant HP / MP potion with per-pool cooldown
+            long now = System.currentTimeMillis();
+            if (tpl.type == 16) {
+                if (now < activeChar.hpPotionReadyAtMs) {
+                    return;
+                }
+                activeChar.hpPotionReadyAtMs = now + POTION_COOLDOWN_MS;
+                int restore = computePotionRestore(tpl, activeChar.maxHp);
                 activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + restore);
-            }
-            if (tpl.type == 17 || tpl.type == 18) {
+            } else {
+                if (now < activeChar.mpPotionReadyAtMs) {
+                    return;
+                }
+                activeChar.mpPotionReadyAtMs = now + POTION_COOLDOWN_MS;
+                int restore = computePotionRestore(tpl, activeChar.maxMp);
                 activeChar.mp = Math.min(activeChar.maxMp, activeChar.mp + restore);
             }
             consumeBagSlot(slot, 1);
             sendCurrencyAndHpMp();
+            onQuestAction("eat", tpl.id);
+            autoSave();
+            return;
+        }
+
+        if (tpl.type == 18) { // Food -> 30-min periodic HP/MP regeneration buff
+            long now = System.currentTimeMillis();
+            int tickAmt = computeFoodTickRestore(tpl);
+            int instantAmt = tickAmt * 2;
+            int prevFoodEffId = activeChar.foodEffectId;
+            int newFoodEffId = resolveFoodEffectTemplateId(tpl.id);
+            activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + instantAmt);
+            activeChar.mp = Math.min(activeChar.maxMp, activeChar.mp + instantAmt);
+            activeChar.foodTemplateId = tpl.id;
+            activeChar.foodEffectId = newFoodEffId;
+            activeChar.foodName = tpl.name;
+            activeChar.foodHpPerTick = tickAmt;
+            activeChar.foodMpPerTick = tickAmt;
+            activeChar.foodExpiresAtMs = now + FOOD_DURATION_MS;
+            activeChar.foodLastTickMs = now;
+            consumeBagSlot(slot, 1);
+            sendCurrencyAndHpMp();
+            if (prevFoodEffId >= 0) {
+                sendEditEffect(newFoodEffId, 0, (int) FOOD_DURATION_MS, tickAmt);
+            } else {
+                sendAddEffect(newFoodEffId, 0, (int) FOOD_DURATION_MS, tickAmt);
+            }
+            sendToast("Dùng " + tpl.name + ": Hồi +" + tickAmt + " HP/MP mỗi 2s (30 phút).");
             onQuestAction("eat", tpl.id);
             autoSave();
             return;
@@ -584,7 +654,8 @@ public final class ClientSession implements Runnable {
             OfflineProfile.BagItem previous = activeChar.equipped[eqSlot];
             activeChar.equipped[eqSlot] = item;
             activeChar.bag[slot] = previous;
-            activeChar.recalculateStats();
+            activeChar.recalculateStats(catalogs.skills(), catalogs.items());
+            syncAppearanceFromEquipment();
 
             codec.writeToClient(out, Packet.builder(11)
                     .writeByte(slot)
@@ -644,6 +715,7 @@ public final class ClientSession implements Runnable {
             activeChar.skills.put(sk.skillId, 1);
             activeChar.activeSkillId = sk.skillId;
             consumeBagSlot(slot, 1);
+            activeChar.recalculateStats(catalogs.skills());
             sendSkillUpdatePacket();
             sendCharInfo();
             sendToast("Đã lĩnh hội võ công: " + sk.name + "!");
@@ -692,11 +764,147 @@ public final class ClientSession implements Runnable {
         }
         activeChar.box[boxSlot] = activeChar.bag[bagSlot];
         activeChar.bag[bagSlot] = null;
-        codec.writeToClient(out, Packet.builder(18)
+        codec.writeToClient(out, Packet.builder(17)
                 .writeByte(bagSlot)
                 .writeByte(boxSlot)
                 .build());
         autoSave();
+    }
+
+    private void handleUnequipItem(Packet pkt) throws IOException {
+        if (activeChar == null) {
+            return;
+        }
+        DataInputStream r = pkt.reader();
+        if (r.available() < 1) {
+            return;
+        }
+        int eqSlot = r.readUnsignedByte();
+        if (eqSlot < 0 || eqSlot >= OfflineProfile.EQUIP_SLOTS || activeChar.equipped[eqSlot] == null) {
+            return;
+        }
+        int bagSlot = activeChar.findFreeBagSlot();
+        if (bagSlot < 0) {
+            sendToast("Hành trang đã đầy!");
+            return;
+        }
+        OfflineProfile.BagItem removed = activeChar.equipped[eqSlot];
+        activeChar.bag[bagSlot] = removed;
+        activeChar.equipped[eqSlot] = null;
+        activeChar.recalculateStats(catalogs.skills(), catalogs.items());
+        syncAppearanceFromEquipment();
+
+        int safeHead = activeChar.head > 0 ? activeChar.head : (activeChar.gender == 0 ? 27 : 2);
+        codec.writeToClient(out, Packet.builder(15)
+                .writeByte(activeChar.speed)
+                .writeInt(activeChar.maxHp)
+                .writeInt(activeChar.maxMp)
+                .writeShort(activeChar.level)
+                .writeShort(activeChar.potentialPoint)
+                .writeByte(eqSlot)
+                .writeByte(bagSlot)
+                .writeShort(safeHead)
+                .build());
+        autoSave();
+    }
+
+    private void handleSortBag() throws IOException {
+        if (activeChar == null) {
+            return;
+        }
+        sortItemArray(activeChar.bag);
+        for (int i = 0; i < OfflineProfile.BAG_SIZE; i++) {
+            sendAddItem(i, activeChar.bag[i]);
+        }
+        sendToast("Đã sắp xếp hành trang!");
+        autoSave();
+    }
+
+    private void handleSortBox() throws IOException {
+        if (activeChar == null) {
+            return;
+        }
+        sortItemArray(activeChar.box);
+        sendBoxItems();
+        sendToast("Đã sắp xếp rương đồ!");
+        autoSave();
+    }
+
+    private void sortItemArray(OfflineProfile.BagItem[] slots) {
+        List<OfflineProfile.BagItem> items = new ArrayList<>();
+        for (OfflineProfile.BagItem b : slots) {
+            if (b != null) {
+                items.add(b);
+            }
+        }
+        items.sort((a, b) -> {
+            ItemCatalog.ItemTemplate ta = catalogs.items() != null ? catalogs.items().get(a.templateId) : null;
+            ItemCatalog.ItemTemplate tb = catalogs.items() != null ? catalogs.items().get(b.templateId) : null;
+            int typeCmp = Integer.compare(ta != null ? ta.type : 99, tb != null ? tb.type : 99);
+            if (typeCmp != 0) {
+                return typeCmp;
+            }
+            int lvlCmp = Integer.compare(ta != null ? ta.level : 0, tb != null ? tb.level : 0);
+            if (lvlCmp != 0) {
+                return lvlCmp;
+            }
+            int tidCmp = Integer.compare(a.templateId, b.templateId);
+            return tidCmp != 0 ? tidCmp : Byte.compare(b.upgrade, a.upgrade);
+        });
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = i < items.size() ? items.get(i) : null;
+        }
+    }
+
+    private void handleBoxXuTransfer(DataInputStream r, boolean deposit) throws IOException {
+        if (activeChar == null || r.available() < 4) {
+            return;
+        }
+        int amount = r.readInt();
+        if (amount <= 0) {
+            return;
+        }
+        String msg;
+        if (deposit) {
+            if (activeChar.xu < amount) {
+                sendToast("Không đủ Xu để gửi vào rương.");
+                return;
+            }
+            activeChar.xu -= amount;
+            activeChar.boxXu += amount;
+            msg = "Đã cất " + amount + " Xu vào rương.";
+        } else {
+            if (activeChar.boxXu < amount) {
+                sendToast("Rương không đủ Xu để rút.");
+                return;
+            }
+            activeChar.boxXu -= amount;
+            activeChar.xu += amount;
+            msg = "Đã rút " + amount + " Xu từ rương.";
+        }
+        sendBoxItems();
+        sendCurrencyAndHpMp();
+        sendToast(msg);
+        autoSave();
+    }
+
+    private void syncAppearanceFromEquipment() {
+        if (activeChar == null) {
+            return;
+        }
+        activeChar.weapon = resolveEquipPart(1, -1);
+        activeChar.body = resolveEquipPart(2, -1);
+        activeChar.leg = resolveEquipPart(6, -1);
+        int headPart = resolveEquipPart(11, resolveEquipPart(0, -1));
+        activeChar.head = headPart >= 0 ? headPart : (activeChar.gender == 0 ? 27 : 2);
+    }
+
+    private int resolveEquipPart(int equipSlot, int fallback) {
+        if (activeChar.equipped[equipSlot] == null || catalogs.items() == null) {
+            return fallback;
+        }
+        ItemCatalog.ItemTemplate tpl = catalogs.items().get(activeChar.equipped[equipSlot].templateId);
+        return (tpl != null && tpl.part >= 0) ? tpl.part : fallback;
     }
 
     private void handleBoxToBag(Packet pkt) throws IOException {
@@ -855,11 +1063,19 @@ public final class ClientSession implements Runnable {
             sendToast("Cần " + cost + " Yên để luyện đá.");
             return;
         }
+        int baseChancePct = switch (slots.size()) {
+            case 2 -> 60;
+            case 3 -> 85;
+            default -> 100;
+        };
+        double chance = Math.min(1.0, (baseChancePct / 100.0) * config.upgradeRateMultiplier);
+        boolean success = ThreadLocalRandom.current().nextDouble() <= chance;
+
         activeChar.yen -= cost;
         for (int s : slots) {
             consumeBagSlot(s, 1);
         }
-        int resultId = firstId + 1;
+        int resultId = success ? (firstId + 1) : firstId;
         int outSlot = activeChar.addBagItem(resultId, 1, false, catalogs.items());
         if (outSlot < 0) {
             sendToast("Hành trang đầy!");
@@ -873,7 +1089,9 @@ public final class ClientSession implements Runnable {
                 .writeBoolean(false)
                 .writeInt(activeChar.yen)
                 .build());
-        sendToast("Luyện thành công Đá cấp " + (resultId + 1) + "!");
+        sendToast(success
+                ? ("Luyện thành công Đá cấp " + (resultId + 1) + "!")
+                : ("Luyện đá thất bại, thu hồi 1 viên Đá cấp " + (resultId + 1) + "."));
         autoSave();
     }
 
@@ -894,14 +1112,49 @@ public final class ClientSession implements Runnable {
             sendToast("Trang bị chưa được cường hóa.");
             return;
         }
-        int recoveredStoneId = Math.min(11, Math.max(0, item.upgrade - 1));
-        item.upgrade = 0;
-        int outSlot = activeChar.addBagItem(recoveredStoneId, 1, false, catalogs.items());
-        sendAddItem(slot, item);
-        if (outSlot >= 0) {
-            sendAddItem(outSlot, activeChar.bag[outSlot]);
+        int oldUpgrade = item.upgrade;
+        List<Integer> recoveredStones = new ArrayList<>();
+        recoveredStones.add(Math.min(11, Math.max(0, oldUpgrade - 1)));
+        if (oldUpgrade >= 5) {
+            recoveredStones.add(Math.min(11, Math.max(0, oldUpgrade - 3)));
         }
-        sendToast("Đã tách trang bị và thu hồi Đá cấp " + (recoveredStoneId + 1) + ".");
+        if (oldUpgrade >= 9) {
+            recoveredStones.add(Math.min(11, Math.max(0, oldUpgrade - 5)));
+        }
+        int freeSlots = 0;
+        for (int i = 0; i < OfflineProfile.BAG_SIZE; i++) {
+            if (activeChar.bag[i] == null) {
+                freeSlots++;
+            }
+        }
+        if (freeSlots < recoveredStones.size()) {
+            sendToast("Cần ít nhất " + recoveredStones.size() + " ô trống trong hành trang để tách đồ.");
+            return;
+        }
+
+        item.upgrade = 0;
+        sendAddItem(slot, item);
+        int firstOutSlot = -1;
+        for (int stoneId : recoveredStones) {
+            int outSlot = activeChar.addBagItem(stoneId, 1, false, catalogs.items());
+            if (outSlot >= 0) {
+                if (firstOutSlot < 0) {
+                    firstOutSlot = outSlot;
+                }
+                sendAddItem(outSlot, activeChar.bag[outSlot]);
+            }
+        }
+        int primaryStoneId = recoveredStones.get(0);
+        codec.writeToClient(out, Packet.builder(20)
+                .writeByte(3)
+                .writeByte(firstOutSlot >= 0 ? firstOutSlot : slot)
+                .writeShort(primaryStoneId)
+                .writeBoolean(false)
+                .writeBoolean(false)
+                .writeInt(activeChar.yen)
+                .writeInt(activeChar.xu)
+                .build());
+        sendToast("Đã tách +" + oldUpgrade + " và thu hồi " + recoveredStones.size() + " viên Đá!");
         autoSave();
     }
 
@@ -919,6 +1172,10 @@ public final class ClientSession implements Runnable {
             return;
         }
         OfflineProfile.BagItem target = activeChar.bag[equipSlot];
+        if (target.upgrade >= 16) {
+            sendToast("Trang bị đã đạt cấp cường hóa tối đa +16.");
+            return;
+        }
         List<Integer> stoneSlots = new ArrayList<>();
         int stonePower = 0;
         while (r.available() > 0) {
@@ -940,7 +1197,36 @@ public final class ClientSession implements Runnable {
             sendToast("Cần " + yenCost + " Yên để cường hóa.");
             return;
         }
+
+        boolean protectedAttempt = false;
+        int insuranceSlot = -1;
+        int fallbackLuong = 0;
+        if (useInsurance && target.upgrade > 0) {
+            int neededCharmId = target.upgrade < 7 ? 242 : (target.upgrade < 11 ? 284 : 285);
+            fallbackLuong = target.upgrade < 7 ? 2 : (target.upgrade < 11 ? 5 : 10);
+            for (int i = 0; i < OfflineProfile.BAG_SIZE; i++) {
+                if (activeChar.bag[i] != null && activeChar.bag[i].templateId == neededCharmId) {
+                    insuranceSlot = i;
+                    break;
+                }
+            }
+            if (insuranceSlot < 0 && activeChar.luong < fallbackLuong) {
+                ItemCatalog.ItemTemplate charmTpl = catalogs.items() != null ? catalogs.items().get(neededCharmId) : null;
+                String charmName = charmTpl != null ? charmTpl.name : ("Bảo hiểm #" + neededCharmId);
+                sendToast("Cần " + charmName + " hoặc " + fallbackLuong + " Lượng để bảo vệ cấp.");
+                return;
+            }
+            protectedAttempt = true;
+        }
+
         activeChar.yen -= yenCost;
+        if (protectedAttempt) {
+            if (insuranceSlot >= 0) {
+                consumeBagSlot(insuranceSlot, 1);
+            } else {
+                activeChar.luong -= fallbackLuong;
+            }
+        }
         for (int s : stoneSlots) {
             consumeBagSlot(s, 1);
         }
@@ -948,10 +1234,10 @@ public final class ClientSession implements Runnable {
         boolean success = target.upgrade < 16 && ThreadLocalRandom.current().nextDouble() <= chance;
         if (success) {
             target.upgrade++;
-        } else if (!useInsurance && target.upgrade > 0) {
+        } else if (!protectedAttempt && target.upgrade > 0) {
             target.upgrade--;
         }
-        activeChar.recalculateStats();
+        activeChar.recalculateStats(catalogs.skills(), catalogs.items());
         codec.writeToClient(out, Packet.builder(21)
                 .writeByte(success ? 1 : 0)
                 .writeInt(activeChar.luong)
@@ -959,7 +1245,11 @@ public final class ClientSession implements Runnable {
                 .writeInt(activeChar.xu)
                 .writeByte(target.upgrade)
                 .build());
-        sendToast(success ? ("Nâng cấp thành công +" + target.upgrade + "!") : ("Nâng cấp thất bại (hiện +" + target.upgrade + ")."));
+        sendAddItem(equipSlot, target);
+        sendCharInfo();
+        sendToast(success
+                ? ("Nâng cấp thành công +" + target.upgrade + "!")
+                : ("Nâng cấp thất bại" + (protectedAttempt ? " (Bảo hiểm giữ +" + target.upgrade + ")" : " (hiện +" + target.upgrade + ")") + "."));
         if (success) {
             ItemCatalog.ItemTemplate targetTpl = catalogs.items().get(target.templateId);
             onQuestAction("upgrade", targetTpl != null ? targetTpl.type : -1);
@@ -1481,12 +1771,49 @@ public final class ClientSession implements Runnable {
     }
 
     private void processMobHits(List<Integer> targetIds) throws IOException {
-        if (targetIds.isEmpty() || activeChar.hp <= 0) {
+        if (activeChar.hp <= 0) {
             return;
         }
         SkillCatalog.SkillDef skill = catalogs.skills() != null
                 ? catalogs.skills().getSkill(activeChar.activeSkillId)
                 : null;
+        if (skill != null && skill.isSupportSkill()) {
+            handleCastSupportSkill(skill.skillId, targetIds);
+            return;
+        }
+        if (targetIds.isEmpty()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        boolean enforceSkillTimingAndRange = skill != null && skill.skillId > 0 && skill.point > 0;
+        if (enforceSkillTimingAndRange && skill.coolDownMs > 0) {
+            long readyAt = activeChar.skillCooldowns.getOrDefault(skill.templateId, 0L);
+            if (now < readyAt) {
+                return;
+            }
+        }
+
+        int maxTargets = skill != null && skill.maxFight > 0 ? skill.maxFight : targetIds.size();
+        int rangeX = (enforceSkillTimingAndRange && skill.dx > 0) ? (skill.dx + 80) : Integer.MAX_VALUE;
+        int rangeY = (enforceSkillTimingAndRange && skill.dx > 0) ? Math.max(80, skill.dy + 60) : Integer.MAX_VALUE;
+        List<ZoneInstance.MobState> validTargets = new ArrayList<>();
+        for (int mobId : targetIds) {
+            if (validTargets.size() >= maxTargets) {
+                break;
+            }
+            ZoneInstance.MobState mob = currentZone.findMob(mobId);
+            if (mob == null || mob.hp <= 0) {
+                continue;
+            }
+            if (Math.abs(mob.x - activeChar.x) > rangeX || Math.abs(mob.y - activeChar.y) > rangeY) {
+                continue;
+            }
+            validTargets.add(mob);
+        }
+        if (validTargets.isEmpty()) {
+            return;
+        }
+
         if (skill != null && skill.manaUse > 0) {
             if (activeChar.mp < skill.manaUse) {
                 sendToast("Không đủ MP để thi triển " + skill.name + "!");
@@ -1494,71 +1821,40 @@ public final class ClientSession implements Runnable {
             }
             activeChar.mp -= skill.manaUse;
         }
-        int maxTargets = skill != null && skill.maxFight > 0 ? skill.maxFight : targetIds.size();
-        long now = System.currentTimeMillis();
-        int hitCount = 0;
+        if (enforceSkillTimingAndRange && skill.coolDownMs > 0) {
+            long effectiveCd = Math.max(150L, Math.round(skill.coolDownMs * 0.85) - 100L);
+            activeChar.skillCooldowns.put(skill.templateId, now + effectiveCd);
+        }
 
-        for (int mobId : targetIds) {
-            if (hitCount >= maxTargets) {
-                break;
+        for (ZoneInstance.MobState mob : validTargets) {
+            if (mob.templateId != 0) {
+                int mobDodge = 5 + mob.level * 2 + mob.levelBoss * 10;
+                int hitChance = Math.max(65, Math.min(100, 75 + (activeChar.accuracyStat - mobDodge) / 4));
+                if (ThreadLocalRandom.current().nextInt(100) >= hitChance) {
+                    codec.writeToClient(out, Packet.builder(-1)
+                            .writeByte(mob.mobId)
+                            .writeInt(mob.hp)
+                            .writeInt(0)
+                            .writeBoolean(false)
+                            .writeByte(mob.levelBoss)
+                            .writeInt(mob.maxHp)
+                            .build());
+                    maybeMobCounterAttack(mob, now);
+                    continue;
+                }
             }
-            ZoneInstance.MobState mob = currentZone.findMob(mobId);
-            if (mob == null || mob.hp <= 0) {
-                continue;
-            }
-            hitCount++;
+
             int baseDmg = activeChar.computeAttackDamage(skill);
-            boolean crit = ThreadLocalRandom.current().nextInt(100) < 20;
-            int dmg = crit ? baseDmg * 2 : baseDmg;
+            baseDmg = applyElementalMultiplier(baseDmg, skill, mob);
+            int skillCrit = skill != null ? skill.getOptionParam(14) : 0;
+            int critChance = Math.max(5, Math.min(65, activeChar.critStat + skillCrit));
+            boolean crit = ThreadLocalRandom.current().nextInt(100) < critChance;
+            int critBonusPct = skill != null ? skill.getOptionParam(65) : 0;
+            int dmg = crit ? Math.round(baseDmg * (2.0f + critBonusPct / 100.0f)) : baseDmg;
             mob.hp = Math.max(0, mob.hp - dmg);
 
             if (mob.hp == 0) {
-                mob.status = 0;
-                mob.respawnAtMs = now + MOB_RESPAWN_DELAY_MS;
-                ZoneInstance.DropItem drop = currentZone.spawnDropOnKill(mob, config.dropMultiplier);
-
-                codec.writeToClient(out, Packet.builder(-4)
-                        .writeByte(mob.mobId)
-                        .writeInt(dmg)
-                        .writeBoolean(crit)
-                        .writeShort(drop.itemMapId)
-                        .writeShort(drop.templateId)
-                        .writeShort(drop.x)
-                        .writeShort(drop.y)
-                        .build());
-
-                long expGain = Math.max(10L, Math.round((20L + mob.level * 15L) * config.xpMultiplier));
-                int yenGain = (int) Math.max(5L, Math.round((10 + mob.level * 5) * config.dropMultiplier));
-                activeChar.yen += yenGain;
-                boolean leveled = activeChar.addExpAndCheckLevelUp(expGain);
-
-                codec.writeToClient(out, Packet.builder(5).writeLong(expGain).build());
-                if (mob.isBoss || mob.levelBoss > 0) {
-                    activeChar.luong += config.offlineLuongPerBoss;
-                    sendToast("Hạ Boss! +" + config.offlineLuongPerBoss + " Lượng!");
-                }
-                if (activeChar.questMobTemplateId >= 0 && activeChar.questProgress < activeChar.questTarget) {
-                    activeChar.questProgress++;
-                    if (activeChar.questProgress == activeChar.questTarget) {
-                        sendToast("Hoàn thành NV ngày! Hãy gặp NPC Rikudou để trả nhiệm vụ.");
-                    }
-                }
-                onQuestMobKilled(mob);
-                onQuestPickupKilled(mob);
-                if (mob.templateId == 0) {
-                    onQuestMobHit(mob);
-                }
-                if (currentZone.isCaveMode && !currentZone.caveCleared && currentZone.allMobsDefeated()) {
-                    currentZone.caveCleared = true;
-                    claimCaveReward(currentZone.caveLevel);
-                }
-                if (leveled) {
-                    sendCharInfo();
-                    sendToast("Chúc mừng! Bạn đã đạt cấp " + activeChar.level);
-                } else {
-                    sendCurrencyAndHpMp();
-                }
-                autoSave();
+                handleMobDefeated(mob, dmg, crit, now);
             } else {
                 codec.writeToClient(out, Packet.builder(-1)
                         .writeByte(mob.mobId)
@@ -1570,10 +1866,280 @@ public final class ClientSession implements Runnable {
                         .build());
                 if (mob.templateId == 0) {
                     onQuestMobHit(mob);
+                } else {
+                    tryApplySkillStatusEffects(mob, skill, dmg, now);
                 }
                 maybeMobCounterAttack(mob, now);
             }
         }
+    }
+
+    private int applyElementalMultiplier(int baseDmg, SkillCatalog.SkillDef skill, ZoneInstance.MobState mob) {
+        int playerElem = SkillCatalog.getElementForNClass(activeChar.nClass);
+        int mobElem = mob.sys;
+        if (playerElem == 0 || mobElem < 1 || mobElem > 3) {
+            return baseDmg;
+        }
+        boolean strong = (playerElem == 1 && mobElem == 3)
+                || (playerElem == 3 && mobElem == 2)
+                || (playerElem == 2 && mobElem == 1);
+        if (strong) {
+            int affinityOpt = skill != null ? skill.getOptionParam(33) : 0;
+            return Math.max(1, Math.round(baseDmg * (1.25f + affinityOpt / 100.0f)));
+        }
+        boolean weak = (mobElem == 1 && playerElem == 3)
+                || (mobElem == 3 && playerElem == 2)
+                || (mobElem == 2 && playerElem == 1);
+        if (weak) {
+            return Math.max(1, Math.round(baseDmg * 0.80f));
+        }
+        return baseDmg;
+    }
+
+    private void tryApplySkillStatusEffects(
+            ZoneInstance.MobState mob, SkillCatalog.SkillDef skill, int hitDmg, long now
+    ) throws IOException {
+        if (skill == null || skill.options.isEmpty()) {
+            return;
+        }
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        int burnChance = skill.getOptionParam(24) + skill.getOptionParam(34);
+        if (burnChance > 0 && rng.nextInt(100) < Math.min(85, burnChance)) {
+            long dur = skill.hasOption(34) ? 4000L : 2000L;
+            mob.isFire = true;
+            mob.burnUntilMs = Math.max(mob.burnUntilMs, now + dur);
+            mob.burnDmgPerSec = Math.max(10, hitDmg / 4);
+            mob.lastBurnTickMs = now;
+            codec.writeToClient(out, Packet.builder(89).writeByte(mob.mobId).writeBoolean(true).build());
+        }
+        int freezeChance = skill.getOptionParam(25) + skill.getOptionParam(35) + skill.getOptionParam(70);
+        if (freezeChance > 0 && rng.nextInt(100) < Math.min(85, freezeChance)) {
+            long dur = skill.hasOption(35) ? 3000L : 1800L;
+            mob.isIce = true;
+            mob.statusUntilMs = Math.max(mob.statusUntilMs, now + dur);
+            codec.writeToClient(out, Packet.builder(90).writeByte(mob.mobId).writeBoolean(true).build());
+        }
+        int stunChance = skill.getOptionParam(26) + skill.getOptionParam(36) + skill.getOptionParam(55);
+        if (stunChance > 0 && rng.nextInt(100) < Math.min(85, stunChance)) {
+            long dur = skill.hasOption(36) ? 2500L : 1500L;
+            mob.isWind = true;
+            mob.statusUntilMs = Math.max(mob.statusUntilMs, now + dur);
+            codec.writeToClient(out, Packet.builder(91).writeByte(mob.mobId).writeBoolean(true).build());
+        }
+        int disableSec = skill.getOptionParam(48);
+        if (disableSec > 0) {
+            mob.isDisable = true;
+            mob.statusUntilMs = Math.max(mob.statusUntilMs, now + Math.max(2000L, disableSec * 1000L));
+            codec.writeToClient(out, Packet.builder(85).writeByte(mob.mobId).writeBoolean(true).build());
+        }
+    }
+
+    private void handleMobDefeated(ZoneInstance.MobState mob, int lastDmg, boolean crit, long now) throws IOException {
+        mob.status = 0;
+        mob.respawnAtMs = now + MOB_RESPAWN_DELAY_MS;
+        mob.clearStatusEffects();
+
+        List<ZoneInstance.DropItem> spawned = currentZone.spawnDropsOnKill(
+                mob, config.dropMultiplier, catalogs.drops(), catalogs.items(), now
+        );
+        ZoneInstance.DropItem primary = spawned.get(0);
+        codec.writeToClient(out, Packet.builder(-4)
+                .writeByte(mob.mobId)
+                .writeInt(lastDmg)
+                .writeBoolean(crit)
+                .writeShort(primary.itemMapId)
+                .writeShort(primary.templateId)
+                .writeShort(primary.x)
+                .writeShort(primary.y)
+                .build());
+        for (int i = 1; i < spawned.size(); i++) {
+            ZoneInstance.DropItem extra = spawned.get(i);
+            codec.writeToClient(out, Packet.builder(6)
+                    .writeShort(extra.itemMapId)
+                    .writeShort(extra.templateId)
+                    .writeShort(extra.x)
+                    .writeShort(extra.y)
+                    .writeInt(0)
+                    .build());
+        }
+
+        double xpMult = config.xpMultiplier * mob.getRankExpMultiplier()
+                * (1.0 + activeChar.passiveExpBonusPct / 100.0);
+        long expGain = Math.max(10L, Math.round((20L + mob.level * 15L) * xpMult));
+        int yenGain = (int) Math.max(5L, Math.round((10 + mob.level * 5)
+                * Math.max(1, mob.getRankExpMultiplier() / 2) * config.dropMultiplier));
+        activeChar.yen += yenGain;
+        boolean leveled = activeChar.addExpAndCheckLevelUp(expGain);
+
+        codec.writeToClient(out, Packet.builder(5).writeLong(expGain).build());
+        if (mob.isBoss || mob.levelBoss >= 2) {
+            activeChar.luong += config.offlineLuongPerBoss;
+            sendToast("Hạ " + (mob.isBoss ? "Boss" : "Thủ Lĩnh") + "! +" + config.offlineLuongPerBoss + " Lượng!");
+        } else if (mob.levelBoss == 1) {
+            int bonusLuong = Math.max(1, config.offlineLuongPerBoss / 2);
+            activeChar.luong += bonusLuong;
+            sendToast("Hạ Tinh Anh! +" + bonusLuong + " Lượng!");
+        }
+        if (activeChar.questMobTemplateId >= 0 && activeChar.questProgress < activeChar.questTarget) {
+            activeChar.questProgress++;
+            if (activeChar.questProgress == activeChar.questTarget) {
+                sendToast("Hoàn thành NV ngày! Hãy gặp NPC Rikudou để trả nhiệm vụ.");
+            }
+        }
+        onQuestMobKilled(mob);
+        onQuestPickupKilled(mob);
+        if (mob.templateId == 0) {
+            onQuestMobHit(mob);
+        }
+        if (currentZone.isCaveMode && !currentZone.caveCleared && currentZone.allMobsDefeated()) {
+            currentZone.caveCleared = true;
+            claimCaveReward(currentZone.caveLevel);
+        }
+        if (leveled) {
+            activeChar.recalculateStats(catalogs.skills());
+            sendCharInfo();
+            sendToast("Chúc mừng! Bạn đã đạt cấp " + activeChar.level);
+        } else {
+            sendCurrencyAndHpMp();
+        }
+        autoSave();
+    }
+
+    private void handleCastSupportSkill(int skillId, List<Integer> targetMobIds) throws IOException {
+        if (activeChar == null || activeChar.hp <= 0) {
+            return;
+        }
+        SkillCatalog.SkillDef skill = catalogs.skills() != null ? catalogs.skills().getSkill(skillId) : null;
+        if (skill == null || skill.point <= 0) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long readyAt = activeChar.skillCooldowns.getOrDefault(skill.templateId, 0L);
+        if (now < readyAt) {
+            long remSec = Math.max(1L, (readyAt - now + 999L) / 1000L);
+            if (readyAt - now >= 1000L) {
+                sendToast(skill.name + " đang hồi chiêu (" + remSec + "s).");
+            }
+            return;
+        }
+        if (skill.manaUse > 0) {
+            if (activeChar.mp < skill.manaUse) {
+                sendToast("Không đủ MP để thi triển " + skill.name + "!");
+                return;
+            }
+            activeChar.mp -= skill.manaUse;
+        }
+        long effectiveCd = Math.max(500L, Math.round(skill.coolDownMs * 0.85));
+        activeChar.skillCooldowns.put(skill.templateId, now + effectiveCd);
+
+        Map<Integer, Integer> optMap = new LinkedHashMap<>();
+        for (SkillCatalog.SkillOption o : skill.options) {
+            optMap.merge(o.optionTemplateId, o.param, Integer::sum);
+        }
+
+        // Instant AoE / utility effects on nearby mobs
+        if (currentZone != null) {
+            int disableSec = optMap.getOrDefault(48, 0);
+            int foodHeal = optMap.getOrDefault(50, 0);
+            int dotPct = optMap.getOrDefault(51, 0);
+            int affected = 0;
+            int maxAffect = skill.maxFight > 0 ? skill.maxFight : 5;
+            for (ZoneInstance.MobState mob : currentZone.mobs) {
+                if (affected >= maxAffect) {
+                    break;
+                }
+                if (mob.hp <= 0 || mob.templateId == 0) {
+                    continue;
+                }
+                boolean targeted = targetMobIds.contains(mob.mobId)
+                        || (Math.abs(mob.x - activeChar.x) <= 220 && Math.abs(mob.y - activeChar.y) <= 160);
+                if (!targeted) {
+                    continue;
+                }
+                affected++;
+                if (disableSec > 0) {
+                    mob.isDisable = true;
+                    mob.statusUntilMs = Math.max(mob.statusUntilMs, now + Math.max(2000L, disableSec * 1000L));
+                    codec.writeToClient(out, Packet.builder(85).writeByte(mob.mobId).writeBoolean(true).build());
+                }
+                if (foodHeal > 0) {
+                    int healAmt = Math.max(100, foodHeal * 20);
+                    activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + healAmt);
+                    int dmg = Math.min(mob.hp, Math.max(50, mob.maxHp / 2));
+                    mob.hp = Math.max(0, mob.hp - dmg);
+                    if (mob.hp == 0) {
+                        handleMobDefeated(mob, dmg, false, now);
+                    } else {
+                        codec.writeToClient(out, Packet.builder(-1)
+                                .writeByte(mob.mobId).writeInt(mob.hp).writeInt(dmg)
+                                .writeBoolean(false).writeByte(mob.levelBoss).writeInt(mob.maxHp).build());
+                    }
+                }
+                if (dotPct > 0 && mob.hp > 0) {
+                    mob.isFire = true;
+                    mob.burnUntilMs = now + 10_000L;
+                    mob.burnDmgPerSec = Math.max(20, mob.maxHp * Math.min(15, dotPct) / 100);
+                    mob.lastBurnTickMs = now;
+                    codec.writeToClient(out, Packet.builder(89).writeByte(mob.mobId).writeBoolean(true).build());
+                }
+            }
+        }
+
+        long durMs = determineBuffDurationMs(optMap);
+        if (durMs > 0) {
+            int effId = resolveSkillBuffEffectTemplateId(optMap);
+            int effType = resolveSkillBuffEffectType(effId);
+            boolean replaceExistingType = false;
+            var buffIt = activeChar.activeBuffs.entrySet().iterator();
+            while (buffIt.hasNext()) {
+                OfflineProfile.ActiveBuff existing = buffIt.next().getValue();
+                if (existing.effectId >= 0 && resolveSkillBuffEffectType(existing.effectId) == effType) {
+                    replaceExistingType = true;
+                    if (existing.templateId != skill.templateId) {
+                        buffIt.remove();
+                    }
+                }
+            }
+            int param = Math.min(Short.MAX_VALUE, Math.max(0, effId == 11 ? optMap.getOrDefault(28, 0) : 0));
+            activeChar.activeBuffs.put(skill.templateId, new OfflineProfile.ActiveBuff(
+                    skill.skillId, skill.templateId, skill.name, now + durMs, optMap, effId
+            ));
+            int immediateHeal = optMap.getOrDefault(27, 0) + optMap.getOrDefault(52, 0);
+            if (immediateHeal > 0) {
+                activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + immediateHeal);
+            }
+            activeChar.recalculateStats(catalogs.skills());
+            sendCharInfo();
+            if (replaceExistingType) {
+                sendEditEffect(effId, 0, (int) Math.min(Integer.MAX_VALUE, durMs), param);
+            } else {
+                sendAddEffect(effId, 0, (int) Math.min(Integer.MAX_VALUE, durMs), param);
+            }
+            sendToast("Kích hoạt " + skill.name + " (" + (durMs / 1000L) + "s)!");
+        } else {
+            sendCurrencyAndHpMp();
+            sendToast("Thi triển " + skill.name + "!");
+        }
+    }
+
+    private static long determineBuffDurationMs(Map<Integer, Integer> opts) {
+        if (opts.containsKey(30) || opts.containsKey(40) || opts.containsKey(45)
+                || opts.containsKey(46) || opts.containsKey(47)) {
+            return 90_000L;
+        }
+        if (opts.containsKey(68) || opts.containsKey(71) || opts.containsKey(64)) {
+            return 25_000L;
+        }
+        if (opts.containsKey(52) || opts.containsKey(53)) {
+            return 15_000L;
+        }
+        if (opts.containsKey(27) || opts.containsKey(28) || opts.containsKey(43) || opts.containsKey(56)) {
+            return 5_000L;
+        }
+        if (opts.containsKey(0) || opts.containsKey(1) || opts.containsKey(11)) {
+            return 30_000L;
+        }
+        return 0L;
     }
 
     private void maybeMobCounterAttack(ZoneInstance.MobState mob, long now) throws IOException {
@@ -1581,8 +2147,43 @@ public final class ClientSession implements Runnable {
                 || now - mob.lastCounterAttackMs < MOB_COUNTER_COOLDOWN_MS) {
             return;
         }
+        if ((mob.isDisable || mob.isIce || mob.isWind) && now < mob.statusUntilMs) {
+            return;
+        }
         mob.lastCounterAttackMs = now;
-        int dmg = Math.max(5, mob.level * 6 + (mob.isBoss ? 30 : 0) - activeChar.level * 2);
+
+        int dodgeChance = Math.max(3, Math.min(60,
+                (activeChar.dodgeStat / 10) + activeChar.passiveFullDodgePct
+                        + activeChar.buffStealthPct - mob.level));
+        if (ThreadLocalRandom.current().nextInt(100) < dodgeChance) {
+            codec.writeToClient(out, Packet.builder(-3)
+                    .writeByte(mob.mobId)
+                    .writeInt(0)
+                    .writeInt(0)
+                    .writeShort(-1)
+                    .writeByte(0)
+                    .writeByte(0)
+                    .build());
+            return;
+        }
+
+        double rawDmg = (mob.level * 4.2) * mob.getRankDamageMultiplier();
+        int resist = switch (mob.sys) {
+            case 1 -> activeChar.resistFire;
+            case 2 -> activeChar.resistIce;
+            case 3 -> activeChar.resistWind;
+            default -> (activeChar.resistFire + activeChar.resistIce + activeChar.resistWind) / 3;
+        };
+        int mitigated = (int) Math.max(1L, Math.round(rawDmg) - (activeChar.defenseStat / 2) - (resist / 4));
+        if (activeChar.buffDamageReducePct > 0) {
+            mitigated = Math.max(1, mitigated * (100 - Math.min(75, activeChar.buffDamageReducePct)) / 100);
+        }
+        if (activeChar.buffMpShieldPct > 0 && activeChar.mp > 0) {
+            int mpAbsorb = Math.min(activeChar.mp, mitigated * Math.min(80, activeChar.buffMpShieldPct) / 100);
+            activeChar.mp -= mpAbsorb;
+            mitigated = Math.max(0, mitigated - mpAbsorb);
+        }
+        int dmg = Math.max(1, mitigated);
         activeChar.hp = Math.max(0, activeChar.hp - dmg);
         codec.writeToClient(out, Packet.builder(-3)
                 .writeByte(mob.mobId)
@@ -1592,6 +2193,20 @@ public final class ClientSession implements Runnable {
                 .writeByte(0)
                 .writeByte(0)
                 .build());
+
+        if (activeChar.strikeBackStat > 0 && mob.hp > 1 && dmg > 0) {
+            int reflect = Math.min(mob.hp - 1, Math.max(1, activeChar.strikeBackStat * 2));
+            mob.hp -= reflect;
+            codec.writeToClient(out, Packet.builder(-1)
+                    .writeByte(mob.mobId)
+                    .writeInt(mob.hp)
+                    .writeInt(reflect)
+                    .writeBoolean(false)
+                    .writeByte(mob.levelBoss)
+                    .writeInt(mob.maxHp)
+                    .build());
+        }
+
         sendCurrencyAndHpMp();
         if (activeChar.hp <= 0) {
             codec.writeToClient(out, Packet.builder(-11)
@@ -1683,6 +2298,106 @@ public final class ClientSession implements Runnable {
         for (Packet p : currentZone.collectRespawns(now)) {
             codec.writeToClient(out, p);
         }
+
+        if (activeChar != null) {
+            // Tick active player buff expirations & periodic HP/MP regeneration
+            if (!activeChar.activeBuffs.isEmpty()) {
+                List<OfflineProfile.ActiveBuff> expiredBuffs = new ArrayList<>();
+                List<String> expiredNames = new ArrayList<>();
+                var it = activeChar.activeBuffs.entrySet().iterator();
+                while (it.hasNext()) {
+                    OfflineProfile.ActiveBuff b = it.next().getValue();
+                    if (now >= b.expiresAtMs) {
+                        expiredBuffs.add(b);
+                        expiredNames.add(b.name);
+                        it.remove();
+                    }
+                }
+                if (!expiredBuffs.isEmpty()) {
+                    activeChar.recalculateStats(catalogs.skills());
+                    sendCharInfo();
+                    for (OfflineProfile.ActiveBuff eb : expiredBuffs) {
+                        if (eb.effectId >= 0) {
+                            sendRemoveEffect(eb.effectId);
+                        }
+                    }
+                    sendToast("Hết hiệu lực " + String.join(", ", expiredNames) + ".");
+                } else if ((activeChar.buffHpRegenPerSec > 0 || activeChar.buffMpRegenPerSec > 0)
+                        && activeChar.hp > 0
+                        && now - activeChar.buffLastRegenMs >= 1000L) {
+                    activeChar.buffLastRegenMs = now;
+                    int prevHp = activeChar.hp;
+                    int prevMp = activeChar.mp;
+                    if (activeChar.buffHpRegenPerSec > 0) {
+                        activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + activeChar.buffHpRegenPerSec);
+                    }
+                    if (activeChar.buffMpRegenPerSec > 0) {
+                        activeChar.mp = Math.min(activeChar.maxMp, activeChar.mp + activeChar.buffMpRegenPerSec);
+                    }
+                    if (activeChar.hp != prevHp || activeChar.mp != prevMp) {
+                        sendCurrencyAndHpMp();
+                    }
+                }
+            }
+
+            // Tick food regeneration buff (30-min timer, paused while dead)
+            tickFoodBuff(now);
+
+            // Tick mob freeze/stun/disable expiry & Burn DOT damage
+            for (ZoneInstance.MobState mob : currentZone.mobs) {
+                if (mob.hp <= 0) {
+                    continue;
+                }
+                if (mob.statusUntilMs > 0 && now >= mob.statusUntilMs) {
+                    mob.statusUntilMs = 0L;
+                    if (mob.isDisable) {
+                        mob.isDisable = false;
+                        codec.writeToClient(out, Packet.builder(85).writeByte(mob.mobId).writeBoolean(false).build());
+                    }
+                    if (mob.isIce) {
+                        mob.isIce = false;
+                        codec.writeToClient(out, Packet.builder(90).writeByte(mob.mobId).writeBoolean(false).build());
+                    }
+                    if (mob.isWind) {
+                        mob.isWind = false;
+                        codec.writeToClient(out, Packet.builder(91).writeByte(mob.mobId).writeBoolean(false).build());
+                    }
+                }
+                if (mob.isFire) {
+                    if (now >= mob.burnUntilMs) {
+                        mob.isFire = false;
+                        mob.burnUntilMs = 0L;
+                        mob.burnDmgPerSec = 0;
+                        codec.writeToClient(out, Packet.builder(89).writeByte(mob.mobId).writeBoolean(false).build());
+                    } else if (mob.burnDmgPerSec > 0 && now - mob.lastBurnTickMs >= 1000L) {
+                        mob.lastBurnTickMs = now;
+                        int burnDmg = mob.burnDmgPerSec;
+                        mob.hp = Math.max(0, mob.hp - burnDmg);
+                        if (mob.hp == 0) {
+                            handleMobDefeated(mob, burnDmg, false, now);
+                        } else {
+                            codec.writeToClient(out, Packet.builder(-1)
+                                    .writeByte(mob.mobId)
+                                    .writeInt(mob.hp)
+                                    .writeInt(burnDmg)
+                                    .writeBoolean(false)
+                                    .writeByte(mob.levelBoss)
+                                    .writeInt(mob.maxHp)
+                                    .build());
+                        }
+                    }
+                }
+            }
+
+            // Proactive Monster Aggro AI for Elite/Chief/Boss and lv >= 10 mobs
+            tickMobAggroAi(now);
+        }
+
+        long dropTtl = catalogs.drops() != null ? catalogs.drops().dropTtlMs() : DropCatalog.DEFAULT_DROP_TTL_MS;
+        for (Integer expiredItemMapId : currentZone.collectExpiredDrops(now, dropTtl)) {
+            codec.writeToClient(out, Packet.builder(-15).writeShort(expiredItemMapId).build());
+        }
+
         ZoneInstance.BotState bot = currentZone.arenaBot;
         if (bot != null && bot.alive && activeChar != null && activeChar.hp > 0
                 && now - bot.lastActionMs >= BOT_ACT_COOLDOWN_MS) {
@@ -1708,6 +2423,100 @@ public final class ClientSession implements Runnable {
                             .build());
                     sendToast("Bạn đã thua trước " + bot.name + " trên Lôi đài!");
                 }
+            }
+        }
+    }
+
+    private static int computePotionRestore(ItemCatalog.ItemTemplate tpl, int maxStat) {
+        if (tpl.id == 1009 || tpl.id == 1010) {
+            return Math.max(500, maxStat / 2);
+        }
+        if (tpl.level >= 90) {
+            return 6000;
+        }
+        if (tpl.level >= 70) {
+            return 3500;
+        }
+        if (tpl.level >= 50) {
+            return 2000;
+        }
+        if (tpl.level >= 30) {
+            return 1000;
+        }
+        if (tpl.level >= 10) {
+            return 450;
+        }
+        return 150;
+    }
+
+    private static int computeFoodTickRestore(ItemCatalog.ItemTemplate tpl) {
+        int base = 35 + Math.max(1, tpl.level) * 12;
+        boolean deluxe = tpl.id == 30 || tpl.id == 249 || tpl.id == 250
+                || (tpl.name != null && tpl.name.toLowerCase().contains("cao cấp"));
+        return deluxe ? Math.round(base * 1.3f) : base;
+    }
+
+    private void tickFoodBuff(long now) throws IOException {
+        if (activeChar.foodTemplateId < 0) {
+            return;
+        }
+        if (now >= activeChar.foodExpiresAtMs) {
+            String expiredName = activeChar.foodName;
+            int expiredEffId = activeChar.foodEffectId;
+            activeChar.foodTemplateId = -1;
+            activeChar.foodEffectId = -1;
+            activeChar.foodName = "";
+            activeChar.foodHpPerTick = 0;
+            activeChar.foodMpPerTick = 0;
+            activeChar.foodExpiresAtMs = 0L;
+            if (expiredEffId >= 0) {
+                sendRemoveEffect(expiredEffId);
+            }
+            sendToast("Hết hiệu lực thức ăn " + expiredName + ".");
+            return;
+        }
+        if (activeChar.hp > 0 && now - activeChar.foodLastTickMs >= FOOD_TICK_MS) {
+            activeChar.foodLastTickMs = now;
+            if (activeChar.hp < activeChar.maxHp || activeChar.mp < activeChar.maxMp) {
+                int prevHp = activeChar.hp;
+                int prevMp = activeChar.mp;
+                activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + activeChar.foodHpPerTick);
+                activeChar.mp = Math.min(activeChar.maxMp, activeChar.mp + activeChar.foodMpPerTick);
+                if (activeChar.hp != prevHp || activeChar.mp != prevMp) {
+                    sendCurrencyAndHpMp();
+                }
+            }
+        }
+    }
+
+    private void tickMobAggroAi(long now) throws IOException {
+        if (activeChar.hp <= 0
+                || now < activeChar.aggroGraceUntilMs
+                || activeChar.buffStealthPct > 0) {
+            return;
+        }
+        int attackers = 0;
+        for (ZoneInstance.MobState mob : currentZone.mobs) {
+            if (attackers >= MAX_AGGRO_MOBS_PER_TICK || activeChar.hp <= 0) {
+                break;
+            }
+            if (mob.hp <= 0 || mob.templateId == 0) {
+                continue;
+            }
+            boolean aggressive = mob.isBoss || mob.levelBoss > 0 || mob.level >= 10;
+            if (!aggressive) {
+                continue;
+            }
+            if ((mob.isDisable || mob.isIce || mob.isWind) && now < mob.statusUntilMs) {
+                continue;
+            }
+            if (now - mob.lastCounterAttackMs < MOB_COUNTER_COOLDOWN_MS) {
+                continue;
+            }
+            if (Math.abs(mob.x - activeChar.x) <= AGGRO_RANGE_X
+                    && Math.abs(mob.y - activeChar.y) <= AGGRO_RANGE_Y) {
+                attackers++;
+                maybeMobCounterAttack(mob, now);
             }
         }
     }
@@ -1800,17 +2609,25 @@ public final class ClientSession implements Runnable {
         int indexUi = r.readUnsignedByte();
 
         OfflineProfile.BagItem item = null;
+        ItemCatalog.ShopEntry shopEntry = null;
         if (typeUi == 3 && indexUi < OfflineProfile.BAG_SIZE) {
             item = activeChar.bag[indexUi];
         } else if (typeUi == 4 && indexUi < OfflineProfile.BAG_SIZE) {
             item = activeChar.box[indexUi];
         } else if (typeUi == 5 && indexUi < OfflineProfile.EQUIP_SLOTS) {
             item = activeChar.equipped[indexUi];
+        } else if (catalogs.items() != null) {
+            List<ItemCatalog.ShopEntry> entries = catalogs.items().getShop(typeUi);
+            if (indexUi < entries.size()) {
+                shopEntry = entries.get(indexUi);
+            }
         }
-        if (item == null) {
+        if (item == null && shopEntry == null) {
             return;
         }
-        ItemCatalog.ItemTemplate tpl = catalogs.items() != null ? catalogs.items().get(item.templateId) : null;
+        int tid = item != null ? item.templateId : shopEntry.templateId;
+        byte upg = item != null ? item.upgrade : 0;
+        ItemCatalog.ItemTemplate tpl = catalogs.items() != null ? catalogs.items().get(tid) : null;
         if (tpl == null) {
             return;
         }
@@ -1821,10 +2638,15 @@ public final class ClientSession implements Runnable {
                 .writeLong(0L);
         if (typeUi == 3 || typeUi == 4 || typeUi == 5) {
             b.writeInt(Math.max(1, tpl.level * 5));
+        } else if ((typeUi >= 20 && typeUi <= 29) || typeUi == 7 || typeUi == 9
+                || typeUi == 14 || typeUi == 15 || typeUi == 32 || typeUi == 34) {
+            b.writeInt(shopEntry.priceXu)
+             .writeInt(shopEntry.priceYen)
+             .writeInt(shopEntry.priceLuong);
         }
-        if (tpl.isEquipment()) {
-            b.writeByte(1); // sys
-            for (int[] opt : OfflineProfile.CharacterData.computeItemOptions(tpl.type, tpl.level, item.upgrade)) {
+        if (tpl.hasUpgradeByte()) {
+            b.writeByte(tpl.inferSys());
+            for (int[] opt : OfflineProfile.CharacterData.computeItemOptions(tpl, upg)) {
                 b.writeByte(opt[0]).writeInt(opt[1]);
             }
         }
@@ -1839,7 +2661,8 @@ public final class ClientSession implements Runnable {
         if (r.available() > 0) {
             r.readUTF(); // targetName
         }
-        activeChar.recalculateStats();
+        activeChar.recalculateStats(catalogs.skills(), catalogs.items());
+        syncAppearanceFromEquipment();
         int safeHead = activeChar.head > 0 ? activeChar.head : (activeChar.gender == 0 ? 27 : 2);
         int safeSys = Math.max(0, Math.min(6, activeChar.nClass));
 
@@ -1881,9 +2704,10 @@ public final class ClientSession implements Runnable {
             if (eq == null) {
                 b.writeShort(-1);
             } else {
+                ItemCatalog.ItemTemplate eqTpl = catalogs.items() != null ? catalogs.items().get(eq.templateId) : null;
                 b.writeShort(eq.templateId)
                  .writeByte(eq.upgrade)
-                 .writeByte(1);
+                 .writeByte(eqTpl != null ? eqTpl.inferSys() : 1);
             }
         }
         for (int i = 0; i < OfflineProfile.EQUIP_SLOTS; i++) {
@@ -1893,7 +2717,8 @@ public final class ClientSession implements Runnable {
     }
 
     private void sendCharInfo() throws IOException {
-        activeChar.recalculateStats();
+        activeChar.recalculateStats(catalogs.skills(), catalogs.items());
+        syncAppearanceFromEquipment();
         int safeHead = activeChar.head > 0 ? activeChar.head : (activeChar.gender == 0 ? 27 : 2);
         Packet.Builder b = Packet.builder(-30)
                 .writeByte(-127)
@@ -1946,12 +2771,14 @@ public final class ClientSession implements Runnable {
             if (eq == null) {
                 b.writeShort(-1);
             } else {
+                ItemCatalog.ItemTemplate eqTpl = catalogs.items() != null ? catalogs.items().get(eq.templateId) : null;
                 b.writeShort(eq.templateId)
                  .writeByte(eq.upgrade)
-                 .writeByte(1); // sys
+                 .writeByte(eqTpl != null ? eqTpl.inferSys() : 1); // sys
             }
         }
-        b.writeBoolean(false).writeBoolean(false);
+        // isHuman = true so client renders top-left Quest HUD (bp.aA / dg.E) & loads KSkill/OSkill/CSkill
+        b.writeBoolean(true).writeBoolean(false);
         b.writeShort(-1).writeShort(-1).writeShort(-1).writeShort(-1);
         for (int i = 0; i < 10; i++) {
             b.writeShort(-1);
@@ -2409,6 +3236,112 @@ public final class ClientSession implements Runnable {
                 .writeByte(0)
                 .build();
         codec.writeToClient(out, pkt);
+    }
+
+    private void handleRmsLoad(DataInputStream r) throws IOException {
+        if (r.available() < 1) {
+            return;
+        }
+        String key = r.readUTF();
+        codec.writeToClient(out, Packet.builder(-30)
+                .writeByte(-65)
+                .writeUTF(key)
+                .writeInt(0)
+                .writeByte(0)
+                .build());
+    }
+
+    private void sendActiveEffectsToClient() throws IOException {
+        long now = System.currentTimeMillis();
+        if (activeChar.foodTemplateId >= 0 && activeChar.foodExpiresAtMs > now && activeChar.foodEffectId >= 0) {
+            long remMs = Math.min(Integer.MAX_VALUE, activeChar.foodExpiresAtMs - now);
+            sendAddEffect(activeChar.foodEffectId, 0, (int) remMs, activeChar.foodHpPerTick);
+        }
+        for (OfflineProfile.ActiveBuff buff : activeChar.activeBuffs.values()) {
+            if (buff.effectId >= 0 && buff.expiresAtMs > now) {
+                long remMs = Math.min(Integer.MAX_VALUE, buff.expiresAtMs - now);
+                int param = Math.min(Short.MAX_VALUE, Math.max(0, buff.effectId == 11 ? buff.options.getOrDefault(28, 0) : 0));
+                sendAddEffect(buff.effectId, 0, (int) remMs, param);
+            }
+        }
+    }
+
+    private void sendAddEffect(int effId, int timeSpentSec, int timeLengthMs, int param) throws IOException {
+        codec.writeToClient(out, Packet.builder(-30)
+                .writeByte(-101)
+                .writeByte(effId)
+                .writeInt(timeSpentSec)
+                .writeInt(timeLengthMs)
+                .writeShort(param)
+                .build());
+    }
+
+    private void sendEditEffect(int effId, int timeSpentSec, int timeLengthMs, int param) throws IOException {
+        codec.writeToClient(out, Packet.builder(-30)
+                .writeByte(-100)
+                .writeByte(effId)
+                .writeInt(timeSpentSec)
+                .writeInt(timeLengthMs)
+                .writeShort(param)
+                .build());
+    }
+
+    private void sendRemoveEffect(int effId) throws IOException {
+        int effType = resolveSkillBuffEffectType(effId);
+        Packet.Builder b = Packet.builder(-30)
+                .writeByte(-99)
+                .writeByte(effId);
+        if (effType == 0 || effType == 12) {
+            b.writeInt(activeChar.hp).writeInt(activeChar.mp);
+        } else if (effType == 4 || effType == 13 || effType == 17) {
+            b.writeInt(activeChar.hp);
+        }
+        codec.writeToClient(out, b.build());
+    }
+
+    private static int resolveFoodEffectTemplateId(int foodItemId) {
+        return switch (foodItemId) {
+            case 23 -> 0;       // Com nam (icon 953)
+            case 24 -> 1;       // Tempura (icon 954)
+            case 25 -> 2;       // Katsudon (icon 955)
+            case 26, 249 -> 3;  // Sashimi / Sashimi cao cap (icon 956)
+            case 27, 250 -> 4;  // Ga quay / Ga quay cao cap (icon 957)
+            case 29, 30 -> 28;  // Dui heo sua / cao cap (icon 1249)
+            case 409 -> 30;     // Ga Tay (icon 1606)
+            case 410 -> 31;     // Tom hum (icon 1607)
+            case 567 -> 35;     // Haggis (icon 2263)
+            default -> 0;
+        };
+    }
+
+    private static int resolveSkillBuffEffectTemplateId(Map<Integer, Integer> opts) {
+        if (opts.containsKey(53)) return 15;                       // Tang hinh (type 11)
+        if (opts.containsKey(52)) return 16;                       // An than (type 12)
+        if (opts.containsKey(30)) return 10;                       // Mana Shield (type 6)
+        if (opts.containsKey(56)) return 17;                       // Giam mau tang cong (type 13)
+        if (opts.containsKey(27) || opts.containsKey(43)) return 8; // Hoi HP (type 4)
+        if (opts.containsKey(28)) return 11;                       // Tang ne tranh (type 7)
+        if (opts.containsKey(45) || opts.containsKey(46)) return 19; // Tang khang/cong (type 15)
+        if (opts.containsKey(40) || opts.containsKey(47)) return 20; // Giam thoi gian (type 16)
+        if (opts.containsKey(64)) return 26;                       // Giam sat thuong (type 22)
+        return 25;                                                 // Kage Bunshin / Tang suc manh (type 21)
+    }
+
+    private static int resolveSkillBuffEffectType(int effId) {
+        return switch (effId) {
+            case 0, 1, 2, 3, 4, 28, 30, 31, 35 -> 0;
+            case 8 -> 4;
+            case 10 -> 6;
+            case 11 -> 7;
+            case 15 -> 11;
+            case 16 -> 12;
+            case 17 -> 13;
+            case 19 -> 15;
+            case 20 -> 16;
+            case 25 -> 21;
+            case 26 -> 22;
+            default -> 0;
+        };
     }
 
     public void sendDialog(String message) throws IOException {

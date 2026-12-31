@@ -1,0 +1,51 @@
+{
+  "dropTtlMs": 60000,
+  "normal": {
+    "minDrops": 1,
+    "maxDrops": 1,
+    "yenChancePct": 42,
+    "potionChancePct": 38,
+    "stoneChancePct": 18,
+    "equipChancePct": 2,
+    "bookChancePct": 0,
+    "minStoneTier": 0,
+    "maxStoneTier": 4,
+    "maxPreUpgrade": 0
+  },
+  "elite": {
+    "minDrops": 2,
+    "maxDrops": 3,
+    "yenChancePct": 25,
+    "potionChancePct": 20,
+    "stoneChancePct": 28,
+    "equipChancePct": 20,
+    "bookChancePct": 7,
+    "minStoneTier": 2,
+    "maxStoneTier": 6,
+    "maxPreUpgrade": 1
+  },
+  "chief": {
+    "minDrops": 2,
+    "maxDrops": 4,
+    "yenChancePct": 15,
+    "potionChancePct": 15,
+    "stoneChancePct": 28,
+    "equipChancePct": 27,
+    "bookChancePct": 15,
+    "minStoneTier": 3,
+    "maxStoneTier": 7,
+    "maxPreUpgrade": 3
+  },
+  "boss": {
+    "minDrops": 3,
+    "maxDrops": 4,
+    "yenChancePct": 10,
+    "potionChancePct": 10,
+    "stoneChancePct": 25,
+    "equipChancePct": 33,
+    "bookChancePct": 22,
+    "minStoneTier": 4,
+    "maxStoneTier": 8,
+    "maxPreUpgrade": 3
+  }
+}

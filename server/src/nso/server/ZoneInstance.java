@@ -56,13 +56,24 @@ public final class ZoneInstance {
         public final int x;
         public final int y;
         public final int yenAmount;
+        public final byte upgrade;
+        public final long droppedAtMs;
 
         public DropItem(int itemMapId, int templateId, int x, int y, int yenAmount) {
+            this(itemMapId, templateId, x, y, yenAmount, (byte) 0, System.currentTimeMillis());
+        }
+
+        public DropItem(
+                int itemMapId, int templateId, int x, int y, int yenAmount,
+                byte upgrade, long droppedAtMs
+        ) {
             this.itemMapId = itemMapId;
             this.templateId = templateId;
             this.x = x;
             this.y = y;
             this.yenAmount = yenAmount;
+            this.upgrade = upgrade;
+            this.droppedAtMs = droppedAtMs;
         }
     }
 
@@ -79,12 +90,50 @@ public final class ZoneInstance {
         public int hp;
         public int level;
         public int maxHp;
+        public int baseMaxHp;
         public int x, y;
         public byte status;
         public byte levelBoss;
+        public byte baseLevelBoss;
         public boolean isBoss;
         public long respawnAtMs;
         public long lastCounterAttackMs;
+        public long statusUntilMs;
+        public long burnUntilMs;
+        public int burnDmgPerSec;
+        public long lastBurnTickMs;
+
+        public int getRankExpMultiplier() {
+            if (isBoss || levelBoss >= 2) {
+                return 10;
+            }
+            if (levelBoss == 1) {
+                return 4;
+            }
+            return 1;
+        }
+
+        public double getRankDamageMultiplier() {
+            if (isBoss || levelBoss >= 2) {
+                return 1.55;
+            }
+            if (levelBoss == 1) {
+                return 1.35;
+            }
+            return 1.0;
+        }
+
+        public void clearStatusEffects() {
+            isDisable = false;
+            isDontMove = false;
+            isFire = false;
+            isIce = false;
+            isWind = false;
+            statusUntilMs = 0L;
+            burnUntilMs = 0L;
+            burnDmgPerSec = 0;
+            lastBurnTickMs = 0L;
+        }
     }
 
     public static final class BuoyDef {
@@ -135,12 +184,14 @@ public final class ZoneInstance {
             ms.sys = (byte) num(mb.get("sys"), 0);
             ms.templateId = (short) num(mb.get("templateId"), 0);
             ms.maxHp = Math.max(1, num(mb.get("maxHp"), 100));
+            ms.baseMaxHp = ms.maxHp;
             ms.hp = ms.templateId == 0 ? ms.maxHp : Math.max(1, num(mb.get("hp"), ms.maxHp));
             ms.level = Math.max(1, num(mb.get("level"), 1));
             ms.x = num(mb.get("x"), 200);
             ms.y = num(mb.get("y"), 240);
             ms.status = (byte) num(mb.get("status"), 5);
             ms.levelBoss = (byte) num(mb.get("levelBoss"), 0);
+            ms.baseLevelBoss = ms.levelBoss;
             ms.isBoss = bool(mb.get("isBoss"));
             z.mobs.add(ms);
         }
@@ -271,25 +322,65 @@ public final class ZoneInstance {
     }
 
     public DropItem spawnDropOnKill(MobState mob, double dropMultiplier) {
+        return spawnDropsOnKill(mob, dropMultiplier, null, null, System.currentTimeMillis()).get(0);
+    }
+
+    public List<DropItem> spawnDropsOnKill(
+            MobState mob, double dropMultiplier,
+            DropCatalog dropCatalog, ItemCatalog itemCatalog, long nowMs
+    ) {
+        List<DropCatalog.DropCandidate> candidates = dropCatalog != null
+                ? dropCatalog.rollDrops(mob, dropMultiplier, itemCatalog)
+                : List.of(fallbackDrop(mob, dropMultiplier));
+        List<DropItem> spawned = new ArrayList<>(candidates.size());
+        int count = candidates.size();
+        for (int i = 0; i < count; i++) {
+            DropCatalog.DropCandidate c = candidates.get(i);
+            int id = allocateItemMapId();
+            int offsetX = count <= 1 ? 0 : (i - count / 2) * 18;
+            DropItem drop = new DropItem(
+                    id, c.templateId, Math.max(24, mob.x + offsetX), mob.y,
+                    c.yenAmount, c.upgrade, nowMs
+            );
+            drops.put(id, drop);
+            spawned.add(drop);
+        }
+        return spawned;
+    }
+
+    private DropCatalog.DropCandidate fallbackDrop(MobState mob, double dropMultiplier) {
         int roll = java.util.concurrent.ThreadLocalRandom.current().nextInt(100);
+        if (roll < 45) {
+            int yen = (int) Math.max(10L, Math.round((15 + mob.level * 12) * dropMultiplier));
+            return new DropCatalog.DropCandidate(12, (byte) 0, yen);
+        } else if (roll < 70) {
+            return new DropCatalog.DropCandidate(mob.level >= 15 ? 14 : 13, (byte) 0, 0);
+        } else if (roll < 85) {
+            return new DropCatalog.DropCandidate(mob.level >= 15 ? 19 : 18, (byte) 0, 0);
+        }
+        int stoneId = mob.level >= 30 ? 2 : (mob.level >= 15 ? 1 : 0);
+        return new DropCatalog.DropCandidate(stoneId, (byte) 0, 0);
+    }
+
+    private int allocateItemMapId() {
         int id = nextItemMapId++;
         if (nextItemMapId > 30000) {
             nextItemMapId = 1;
         }
-        DropItem drop;
-        if (roll < 45) {
-            int yen = (int) Math.max(10L, Math.round((15 + mob.level * 12) * dropMultiplier));
-            drop = new DropItem(id, 12, mob.x, mob.y, yen); // 12 = Yen
-        } else if (roll < 70) {
-            drop = new DropItem(id, mob.level >= 15 ? 14 : 13, mob.x, mob.y, 0); // HP potion
-        } else if (roll < 85) {
-            drop = new DropItem(id, mob.level >= 15 ? 19 : 18, mob.x, mob.y, 0); // MP potion
-        } else {
-            int stoneId = mob.level >= 30 ? 2 : (mob.level >= 15 ? 1 : 0); // Da cap 1..3
-            drop = new DropItem(id, stoneId, mob.x, mob.y, 0);
+        return id;
+    }
+
+    public List<Integer> collectExpiredDrops(long nowMs, long ttlMs) {
+        List<Integer> expired = new ArrayList<>();
+        var it = drops.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, DropItem> e = it.next();
+            if (nowMs - e.getValue().droppedAtMs >= ttlMs) {
+                expired.add(e.getKey());
+                it.remove();
+            }
         }
-        drops.put(id, drop);
-        return drop;
+        return expired;
     }
 
     public DropItem pickUpDrop(int itemMapId) {
@@ -297,12 +388,36 @@ public final class ZoneInstance {
     }
 
     public List<Packet> collectRespawns(long nowMs) throws IOException {
+        return collectRespawns(nowMs, true);
+    }
+
+    public List<Packet> collectRespawns(long nowMs, boolean rollEliteRank) throws IOException {
         List<Packet> packets = new ArrayList<>();
         if (isCaveMode) {
             return packets;
         }
         for (MobState m : mobs) {
             if (m.hp <= 0 && m.respawnAtMs > 0 && nowMs >= m.respawnAtMs) {
+                m.clearStatusEffects();
+                if (m.baseMaxHp <= 0) {
+                    m.baseMaxHp = m.maxHp;
+                }
+                if (rollEliteRank && m.templateId != 0 && m.baseLevelBoss == 0 && !m.isBoss && m.level >= 5) {
+                    double roll = java.util.concurrent.ThreadLocalRandom.current().nextDouble(100.0);
+                    if (roll < 1.5) {
+                        m.levelBoss = 2;
+                        m.maxHp = Math.max(m.baseMaxHp, m.baseMaxHp * 15);
+                    } else if (roll < 6.5) {
+                        m.levelBoss = 1;
+                        m.maxHp = Math.max(m.baseMaxHp, m.baseMaxHp * 5);
+                    } else {
+                        m.levelBoss = m.baseLevelBoss;
+                        m.maxHp = m.baseMaxHp;
+                    }
+                } else {
+                    m.levelBoss = m.baseLevelBoss;
+                    m.maxHp = m.baseMaxHp;
+                }
                 m.hp = m.maxHp;
                 m.status = 5;
                 m.respawnAtMs = 0;

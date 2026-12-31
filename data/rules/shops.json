@@ -719,6 +719,24 @@
       "luong": 0
     },
     {
+      "templateId": 242,
+      "yen": 0,
+      "xu": 0,
+      "luong": 2
+    },
+    {
+      "templateId": 284,
+      "yen": 0,
+      "xu": 0,
+      "luong": 5
+    },
+    {
+      "templateId": 285,
+      "yen": 0,
+      "xu": 0,
+      "luong": 10
+    },
+    {
       "templateId": 263,
       "yen": 0,
       "xu": 2500,

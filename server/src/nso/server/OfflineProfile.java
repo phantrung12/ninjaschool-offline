@@ -53,6 +53,31 @@ public final class OfflineProfile {
         }
     }
 
+    public static final class ActiveBuff {
+        public final int skillId;
+        public final int templateId;
+        public final String name;
+        public final long expiresAtMs;
+        public final Map<Integer, Integer> options;
+        public final int effectId;
+
+        public ActiveBuff(int skillId, int templateId, String name, long expiresAtMs, Map<Integer, Integer> options) {
+            this(skillId, templateId, name, expiresAtMs, options, -1);
+        }
+
+        public ActiveBuff(
+                int skillId, int templateId, String name, long expiresAtMs,
+                Map<Integer, Integer> options, int effectId
+        ) {
+            this.skillId = skillId;
+            this.templateId = templateId;
+            this.name = name;
+            this.expiresAtMs = expiresAtMs;
+            this.options = options != null ? new LinkedHashMap<>(options) : Map.of();
+            this.effectId = effectId;
+        }
+    }
+
     public static final class CharacterData {
         public int charId = 1001;
         public String name;
@@ -112,6 +137,33 @@ public final class OfflineProfile {
         public int mainTaskStep = 0;
         public int mainTaskCount = 0;
 
+        public transient SkillCatalog lastSkillCatalog = null;
+        public transient ItemCatalog lastItemCatalog = null;
+        public transient long[] levelExps = null;
+        public transient Map<Integer, ActiveBuff> activeBuffs = new LinkedHashMap<>();
+        public transient Map<Integer, Long> skillCooldowns = new LinkedHashMap<>();
+        public transient int passiveExpBonusPct = 0;
+        public transient int passiveCritBonus = 0;
+        public transient int passiveFullDodgePct = 0;
+        public transient int passiveAtkPct = 0;
+        public transient int buffAttackPct = 0;
+        public transient int buffDamageReducePct = 0;
+        public transient int buffMpShieldPct = 0;
+        public transient int buffHpRegenPerSec = 0;
+        public transient int buffMpRegenPerSec = 0;
+        public transient int buffStealthPct = 0;
+        public transient long buffLastRegenMs = 0L;
+        public transient long hpPotionReadyAtMs = 0L;
+        public transient long mpPotionReadyAtMs = 0L;
+        public transient int foodTemplateId = -1;
+        public transient int foodEffectId = -1;
+        public transient String foodName = "";
+        public transient int foodHpPerTick = 0;
+        public transient int foodMpPerTick = 0;
+        public transient long foodExpiresAtMs = 0L;
+        public transient long foodLastTickMs = 0L;
+        public transient long aggroGraceUntilMs = 0L;
+
         public void initStarterItems() {
             bag[0] = new BagItem(13, 3, (byte) 0, true); // Binh HP cuc tieu x3
             bag[1] = new BagItem(18, 3, (byte) 0, true); // Binh MP cuc tieu x3
@@ -125,32 +177,59 @@ public final class OfflineProfile {
          * Derives deterministic equipment option pairs [optionTemplateId, param] matching data/catalogs option IDs.
          */
         public static List<int[]> computeItemOptions(int itemType, int itemLevel, byte upgrade) {
+            return computeItemOptions(itemType, itemLevel, upgrade, false, 1);
+        }
+
+        public static List<int[]> computeItemOptions(
+                ItemCatalog.ItemTemplate tpl, byte upgrade
+        ) {
+            if (tpl == null) {
+                return List.of();
+            }
+            return computeItemOptions(tpl.type, tpl.level, upgrade, tpl.isMagicWeapon(), tpl.inferSys());
+        }
+
+        public static List<int[]> computeItemOptions(
+                int itemType, int itemLevel, byte upgrade, boolean isMagicWeapon, int sys
+        ) {
             List<int[]> opts = new ArrayList<>();
             int lvlBonus = Math.max(0, itemLevel - 1);
+            int resistOptId = switch (sys) {
+                case 2 -> 21; // Khang Bang
+                case 3 -> 22; // Khang Phong
+                default -> 20; // Khang Hoa
+            };
+            int elemAtkOptId = switch (sys) {
+                case 2 -> 3; // Bang sat
+                case 3 -> 4; // Phong loi
+                default -> 2; // Hoa cong
+            };
             switch (itemType) {
-                case 1 -> { // Vu khi (e.g. Kiem Go)
-                    int atk = 25 + lvlBonus * 8 + upgrade * 20;
-                    opts.add(new int[]{0, atk});
-                    opts.add(new int[]{1, atk});
-                    opts.add(new int[]{10, 15 + lvlBonus * 3 + upgrade * 5});
+                case 1 -> { // Vu khi
+                    int mainAtk = 20 + itemLevel * 12 + upgrade * (18 + itemLevel / 2);
+                    int elemAtk = 8 + lvlBonus * 4 + upgrade * 8;
+                    opts.add(new int[]{isMagicWeapon ? 1 : 0, mainAtk});
+                    opts.add(new int[]{elemAtkOptId, elemAtk});
+                    opts.add(new int[]{10, 15 + lvlBonus * 2 + upgrade * 5});
                     opts.add(new int[]{14, 5 + itemLevel / 5 + upgrade * 2});
                 }
                 case 0, 2, 4 -> { // Non, Ao, Quan
-                    opts.add(new int[]{6, 30 + itemLevel * 5 + upgrade * 25});
+                    opts.add(new int[]{6, 30 + itemLevel * 8 + upgrade * (20 + itemLevel / 2)});
                     opts.add(new int[]{47, 4 + itemLevel / 2 + upgrade * 3});
-                    opts.add(new int[]{20, 2 + itemLevel / 5 + upgrade * 2});
+                    opts.add(new int[]{resistOptId, 2 + itemLevel / 4 + upgrade * 2});
                     if (itemType == 4) {
                         opts.add(new int[]{5, 5 + itemLevel + upgrade * 3});
                     }
                 }
                 case 3, 5, 7, 8, 9 -> { // Trang suc & Gang tay
-                    opts.add(new int[]{7, 20 + itemLevel * 5 + upgrade * 15});
-                    opts.add(new int[]{0, 6 + lvlBonus * 2 + upgrade * 8});
-                    opts.add(new int[]{1, 6 + lvlBonus * 2 + upgrade * 8});
+                    opts.add(new int[]{7, 20 + itemLevel * 6 + upgrade * (15 + itemLevel / 3)});
+                    int accAtk = 8 + itemLevel * 3 + upgrade * 8;
+                    opts.add(new int[]{0, accAtk});
+                    opts.add(new int[]{1, accAtk});
                     if (itemType == 5) {
                         opts.add(new int[]{15, 3 + itemLevel / 5 + upgrade * 2});
                     } else if (itemType == 7) {
-                        opts.add(new int[]{20, 4 + itemLevel / 4 + upgrade * 3});
+                        opts.add(new int[]{resistOptId, 4 + itemLevel / 4 + upgrade * 3});
                     } else {
                         opts.add(new int[]{10, 8 + itemLevel * 2 + upgrade * 3});
                     }
@@ -158,26 +237,44 @@ public final class OfflineProfile {
                 case 6 -> { // Giay
                     opts.add(new int[]{16, 1 + upgrade / 4});
                     opts.add(new int[]{5, 10 + itemLevel * 2 + upgrade * 4});
-                    opts.add(new int[]{6, 20 + itemLevel * 3 + upgrade * 15});
+                    opts.add(new int[]{6, 20 + itemLevel * 4 + upgrade * 15});
                 }
                 default -> { // Mat na, Ao choang, Thu cuoi, v.v.
-                    opts.add(new int[]{6, 30 + upgrade * 25});
-                    opts.add(new int[]{7, 20 + upgrade * 15});
-                    opts.add(new int[]{20, 2 + upgrade * 2});
+                    opts.add(new int[]{6, 30 + itemLevel * 5 + upgrade * 25});
+                    opts.add(new int[]{7, 20 + itemLevel * 4 + upgrade * 15});
+                    opts.add(new int[]{resistOptId, 2 + upgrade * 2});
                 }
             }
             return opts;
         }
 
         public void recalculateStats() {
+            recalculateStats(lastSkillCatalog, lastItemCatalog);
+        }
+
+        public void recalculateStats(SkillCatalog skillCatalog) {
+            recalculateStats(skillCatalog, lastItemCatalog);
+        }
+
+        public void recalculateStats(SkillCatalog skillCatalog, ItemCatalog itemCatalog) {
+            if (skillCatalog != null) {
+                this.lastSkillCatalog = skillCatalog;
+            }
+            if (itemCatalog != null) {
+                this.lastItemCatalog = itemCatalog;
+            }
+            boolean isMagicClass = (nClass == 2 || nClass == 4 || nClass == 6);
             int equipHpBonus = 0;
             int equipMpBonus = 0;
-            int equipAttackBonus = 0;
+            int equipPhysAttackBonus = 0;
+            int equipMagicAttackBonus = 0;
             int equipDefenseBonus = 0;
             int equipAccuracyBonus = 0;
             int equipDodgeBonus = 0;
             int equipCritBonus = 0;
-            int equipResistAll = 0;
+            int equipResistFire = 0;
+            int equipResistIce = 0;
+            int equipResistWind = 0;
             int equipStrikeBack = 0;
             int equipSpeedBonus = 0;
 
@@ -186,44 +283,54 @@ public final class OfflineProfile {
                 if (eq == null) {
                     continue;
                 }
-                equipHpBonus += 30 + eq.upgrade * 25;
-                equipMpBonus += 20 + eq.upgrade * 15;
-                if (slot == 1) {
-                    equipAttackBonus += 25 + eq.upgrade * 20;
-                    equipAccuracyBonus += 15 + eq.upgrade * 5;
-                    equipCritBonus += 5 + eq.upgrade * 2;
-                } else if (slot == 0 || slot == 2 || slot == 4) {
-                    equipDefenseBonus += 4 + eq.upgrade * 3;
-                    equipResistAll += 2 + eq.upgrade * 2;
-                    if (slot == 4) {
-                        equipDodgeBonus += 5 + eq.upgrade * 3;
+                ItemCatalog.ItemTemplate tpl = this.lastItemCatalog != null
+                        ? this.lastItemCatalog.get(eq.templateId)
+                        : null;
+                int itemType = tpl != null ? tpl.type : slot;
+                int itemLevel = tpl != null ? Math.max(1, tpl.level) : 1;
+                boolean isMagicWeapon = tpl != null && tpl.isMagicWeapon();
+                int sys = tpl != null ? tpl.inferSys() : ((eq.templateId % 3) + 1);
+
+                for (int[] opt : computeItemOptions(itemType, itemLevel, eq.upgrade, isMagicWeapon, sys)) {
+                    switch (opt[0]) {
+                        case 0 -> equipPhysAttackBonus += opt[1];
+                        case 1 -> equipMagicAttackBonus += opt[1];
+                        case 2, 3, 4 -> {
+                            if (itemType == 1) {
+                                if (isMagicWeapon) {
+                                    equipMagicAttackBonus += opt[1];
+                                } else {
+                                    equipPhysAttackBonus += opt[1];
+                                }
+                            } else {
+                                equipPhysAttackBonus += opt[1];
+                                equipMagicAttackBonus += opt[1];
+                            }
+                        }
+                        case 5 -> equipDodgeBonus += opt[1];
+                        case 6 -> equipHpBonus += opt[1];
+                        case 7 -> equipMpBonus += opt[1];
+                        case 10 -> equipAccuracyBonus += opt[1];
+                        case 14 -> equipCritBonus += opt[1];
+                        case 15 -> equipStrikeBack += opt[1];
+                        case 16 -> equipSpeedBonus += opt[1];
+                        case 20 -> equipResistFire += opt[1];
+                        case 21 -> equipResistIce += opt[1];
+                        case 22 -> equipResistWind += opt[1];
+                        case 47 -> equipDefenseBonus += opt[1];
+                        default -> {}
                     }
-                } else if (slot == 3 || slot == 5 || slot == 7 || slot == 8 || slot == 9) {
-                    equipAttackBonus += 6 + eq.upgrade * 8;
-                    if (slot == 5) {
-                        equipStrikeBack += 3 + eq.upgrade * 2;
-                    } else if (slot == 7) {
-                        equipResistAll += 4 + eq.upgrade * 3;
-                    } else {
-                        equipAccuracyBonus += 8 + eq.upgrade * 3;
-                    }
-                } else if (slot == 6) {
-                    equipSpeedBonus += 1 + eq.upgrade / 4;
-                    equipDodgeBonus += 10 + eq.upgrade * 4;
-                } else if (slot == 10 || slot == 12) {
+                }
+                if (slot == 10 || slot == 12) {
                     equipSpeedBonus += 1;
-                    equipResistAll += 2 + eq.upgrade * 2;
-                } else {
-                    equipResistAll += 2 + eq.upgrade * 2;
                 }
             }
+            int equipAttackBonus = isMagicClass ? equipMagicAttackBonus : equipPhysAttackBonus;
 
             maxHp = 150 + level * 40 + potentials[2] * 10 + equipHpBonus;
             maxMp = 150 + level * 30 + potentials[3] * 10 + equipMpBonus;
-            hp = Math.min(hp, maxHp);
-            mp = Math.min(mp, maxMp);
 
-            int chakraOrStr = (nClass == 2 || nClass == 4 || nClass == 6) ? potentials[3] : potentials[0];
+            int chakraOrStr = isMagicClass ? potentials[3] : potentials[0];
             int mainStat = Math.max(potentials[0], chakraOrStr);
             int baseSkillLvl = Math.max(1, skills.getOrDefault(activeSkillId, skills.getOrDefault(0, 1)));
             attackStat = 20 + level * 12 + mainStat * 3 + baseSkillLvl * 14 + equipAttackBonus;
@@ -231,14 +338,113 @@ public final class OfflineProfile {
             accuracyStat = 10 + level * 3 + potentials[1] * 2 + equipAccuracyBonus;
             dodgeStat = 5 + level * 2 + potentials[1] * 2 + equipDodgeBonus;
             critStat = 5 + potentials[1] / 2 + equipCritBonus;
-            int baseResist = level + potentials[3] / 2 + equipResistAll;
-            resistFire = baseResist;
-            resistIce = baseResist;
-            resistWind = baseResist;
+            int baseResist = level + potentials[3] / 2;
+            resistFire = baseResist + equipResistFire;
+            resistIce = baseResist + equipResistIce;
+            resistWind = baseResist + equipResistWind;
             strikeBackStat = level / 2 + equipStrikeBack;
             antiChakraStat = potentials[3] / 5;
             antiChakraBackStat = 0;
-            speed = gmSpeedOverride > 0 ? gmSpeedOverride : Math.min(12, 6 + equipSpeedBonus);
+
+            passiveExpBonusPct = 0;
+            passiveCritBonus = 0;
+            passiveFullDodgePct = 0;
+            passiveAtkPct = 0;
+            int passiveHpPct = 0;
+            int passiveMpPct = 0;
+            int passiveSpeedBonus = 0;
+
+            if (lastSkillCatalog != null) {
+                Map<Integer, Integer> pOpts = lastSkillCatalog.collectPassiveOptions(skills);
+                for (Map.Entry<Integer, Integer> e : pOpts.entrySet()) {
+                    int optId = e.getKey();
+                    int val = e.getValue();
+                    switch (optId) {
+                        case 0 -> {
+                            if (!isMagicClass) passiveAtkPct += val;
+                        }
+                        case 1 -> {
+                            if (isMagicClass) passiveAtkPct += val;
+                        }
+                        case 11 -> passiveAtkPct += val;
+                        case 12 -> accuracyStat += val;
+                        case 13 -> dodgeStat += val;
+                        case 14 -> {
+                            passiveCritBonus += val;
+                            critStat += val;
+                        }
+                        case 16 -> passiveSpeedBonus += val;
+                        case 17 -> passiveHpPct += val;
+                        case 18 -> passiveMpPct += val;
+                        case 19 -> {
+                            resistFire += val;
+                            resistIce += val;
+                            resistWind += val;
+                        }
+                        case 20 -> resistFire += val;
+                        case 21 -> resistIce += val;
+                        case 22 -> resistWind += val;
+                        case 29 -> passiveExpBonusPct += val;
+                        case 31 -> passiveFullDodgePct += val;
+                        default -> {}
+                    }
+                }
+            }
+
+            buffAttackPct = 0;
+            buffDamageReducePct = 0;
+            buffMpShieldPct = 0;
+            buffHpRegenPerSec = 0;
+            buffMpRegenPerSec = 0;
+            buffStealthPct = 0;
+            long nowMs = System.currentTimeMillis();
+            if (!activeBuffs.isEmpty()) {
+                activeBuffs.entrySet().removeIf(entry -> entry.getValue().expiresAtMs <= nowMs);
+                for (ActiveBuff buff : activeBuffs.values()) {
+                    for (Map.Entry<Integer, Integer> e : buff.options.entrySet()) {
+                        int optId = e.getKey();
+                        int val = e.getValue();
+                        switch (optId) {
+                            case 0 -> {
+                                if (!isMagicClass) buffAttackPct += val;
+                            }
+                            case 1 -> {
+                                if (isMagicClass) buffAttackPct += val;
+                            }
+                            case 11, 45 -> buffAttackPct += val;
+                            case 13, 43 -> dodgeStat += val;
+                            case 27 -> buffHpRegenPerSec += val;
+                            case 28 -> buffMpRegenPerSec += val;
+                            case 30 -> buffMpShieldPct = Math.max(buffMpShieldPct, val);
+                            case 40, 46 -> {
+                                resistFire += val;
+                                resistIce += val;
+                                resistWind += val;
+                            }
+                            case 52 -> buffHpRegenPerSec += Math.max(15, val);
+                            case 53 -> buffStealthPct = Math.max(buffStealthPct, Math.max(25, val));
+                            case 56 -> buffAttackPct += Math.max(15, val);
+                            case 64 -> buffDamageReducePct = Math.max(buffDamageReducePct, Math.min(75, val));
+                            case 68, 71 -> buffAttackPct += Math.max(30, val);
+                            default -> {}
+                        }
+                    }
+                }
+            }
+
+            if (passiveHpPct > 0) {
+                maxHp += Math.round(maxHp * (passiveHpPct / 100.0f));
+            }
+            if (passiveMpPct > 0) {
+                maxMp += Math.round(maxMp * (passiveMpPct / 100.0f));
+            }
+            if (passiveAtkPct + buffAttackPct > 0) {
+                attackStat = Math.max(1, Math.round(attackStat * (1.0f + (passiveAtkPct + buffAttackPct) / 100.0f)));
+            }
+            hp = Math.min(hp, maxHp);
+            mp = Math.min(mp, maxMp);
+
+            speed = gmSpeedOverride > 0 ? gmSpeedOverride : Math.min(12, 6 + equipSpeedBonus + passiveSpeedBonus);
             actionPoint = Math.min(255, Math.max(10, 10 + level));
         }
 
@@ -251,8 +457,35 @@ public final class OfflineProfile {
             int baseSkillLvl = Math.max(1, skills.getOrDefault(activeSkillId, skills.getOrDefault(0, 1)));
             int targetSkillLvl = skill != null ? Math.max(1, skill.point) : baseSkillLvl;
             int base = attackStat + (targetSkillLvl - baseSkillLvl) * 14;
-            if (skill != null && skill.levelRequire >= 10) {
-                base = Math.round(base * (1.0f + skill.levelRequire * 0.015f));
+            if (skill != null) {
+                if (skill.levelRequire >= 10) {
+                    base = Math.round(base * (1.0f + skill.levelRequire * 0.015f));
+                }
+                if (skill.point > 0 && !skill.options.isEmpty()) {
+                    boolean isMagic = (nClass == 2 || nClass == 4 || nClass == 6);
+                    int skillAtkPct = skill.getOptionParam(11)
+                            + skill.getOptionParam(isMagic ? 1 : 0);
+                    int flatElem = skill.getOptionParam(2)
+                            + skill.getOptionParam(3)
+                            + skill.getOptionParam(4)
+                            + skill.getOptionParam(isMagic ? 6 : 5)
+                            + skill.getOptionParam(isMagic ? 8 : 7)
+                            + skill.getOptionParam(isMagic ? 10 : 9);
+                    if (lastSkillCatalog != null) {
+                        Map<Integer, Integer> pOpts = lastSkillCatalog.collectPassiveOptions(skills);
+                        if (skill.levelRequire >= 50) {
+                            skillAtkPct += pOpts.getOrDefault(60, 0);
+                        } else if (skill.levelRequire >= 40) {
+                            skillAtkPct += pOpts.getOrDefault(59, 0);
+                        } else if (skill.levelRequire >= 30) {
+                            skillAtkPct += pOpts.getOrDefault(58, 0);
+                        }
+                    }
+                    if (skillAtkPct > 0) {
+                        base = Math.round(base * (1.0f + skillAtkPct / 100.0f));
+                    }
+                    base += Math.max(0, flatElem);
+                }
             }
             return Math.max(1, base);
         }
@@ -324,15 +557,49 @@ public final class OfflineProfile {
             return -1;
         }
 
+        public void bindLevelExps(long[] exps) {
+            if (exps != null && exps.length > 1) {
+                this.levelExps = exps;
+            }
+        }
+
+        public static long expIncrementForLevel(int lvl, long[] exps) {
+            if (lvl < 1) {
+                return 0L;
+            }
+            if (exps != null && lvl < exps.length && exps[lvl] > 0) {
+                return exps[lvl];
+            }
+            return Math.max(100L, (long) lvl * lvl * 100L);
+        }
+
+        public static long cumulativeExpForLevel(int targetLevel, long[] exps) {
+            long sum = 0L;
+            for (int lv = 1; lv < targetLevel; lv++) {
+                sum += expIncrementForLevel(lv, exps);
+            }
+            return sum;
+        }
+
+        public void normalizeLegacyExp(long[] exps) {
+            bindLevelExps(exps);
+            if (level > 1) {
+                long minExpForLevel = cumulativeExpForLevel(level, levelExps);
+                if (exp < minExpForLevel) {
+                    exp = minExpForLevel + Math.max(0L, exp);
+                }
+            }
+            addExpAndCheckLevelUp(0L);
+        }
+
         public long expForNextLevel() {
-            return Math.max(100L, (long) level * level * 100L);
+            return expIncrementForLevel(level, levelExps);
         }
 
         public boolean addExpAndCheckLevelUp(long gain) {
             exp += Math.max(0L, gain);
             boolean leveled = false;
-            while (exp >= expForNextLevel() && level < 130) {
-                exp -= expForNextLevel();
+            while (level < 130 && exp >= cumulativeExpForLevel(level + 1, levelExps)) {
                 level++;
                 potentialPoint += 5;
                 skillPoint += 1;
@@ -348,8 +615,16 @@ public final class OfflineProfile {
          * Adds item into bag, stacking if stackable. Returns the modified bag slot index, or -1 if full.
          */
         public int addBagItem(int templateId, int qty, boolean isLock, ItemCatalog items) {
+            return addBagItem(templateId, qty, (byte) 0, isLock, items);
+        }
+
+        /**
+         * Adds item into bag with explicit upgrade level, stacking if stackable and upgrade == 0.
+         * Returns the modified bag slot index, or -1 if full.
+         */
+        public int addBagItem(int templateId, int qty, byte upgrade, boolean isLock, ItemCatalog items) {
             ItemCatalog.ItemTemplate tpl = items != null ? items.get(templateId) : null;
-            boolean stackable = tpl != null && tpl.isUpToUp;
+            boolean stackable = tpl != null && tpl.isUpToUp && upgrade == 0;
             if (stackable) {
                 for (int i = 0; i < bag.length; i++) {
                     if (bag[i] != null && bag[i].templateId == templateId) {
@@ -360,7 +635,7 @@ public final class OfflineProfile {
             }
             for (int i = 0; i < bag.length; i++) {
                 if (bag[i] == null) {
-                    bag[i] = new BagItem(templateId, qty, (byte) 0, isLock);
+                    bag[i] = new BagItem(templateId, qty, upgrade, isLock);
                     return i;
                 }
             }

@@ -151,6 +151,7 @@ public final class QuestCatalog {
     }
 
     private final List<QuestDef> quests = new ArrayList<>();
+    private long[] levelExps = new long[0];
 
     public QuestCatalog(byte[] updateDataBytes, Path rulesDir) throws IOException {
         loadOrBuildQuests(updateDataBytes, rulesDir.resolve("quests.json"));
@@ -158,6 +159,7 @@ public final class QuestCatalog {
 
     @SuppressWarnings("unchecked")
     private void loadOrBuildQuests(byte[] updateDataBytes, Path questsFile) throws IOException {
+        List<int[][]> rawTaskTable = parseUpdateDataTaskTableAndExps(updateDataBytes);
         if (Files.exists(questsFile)) {
             Map<String, Object> root = JsonUtil.parseObject(Files.readString(questsFile));
             if (root.get("quests") instanceof List<?> list) {
@@ -171,8 +173,6 @@ public final class QuestCatalog {
                 }
             }
         }
-
-        List<int[][]> rawTaskTable = parseUpdateDataTaskTable(updateDataBytes);
         buildDefaultStoryQuests(rawTaskTable);
 
         if (questsFile.getParent() != null) {
@@ -370,6 +370,10 @@ public final class QuestCatalog {
         return null;
     }
 
+    public long[] levelExps() {
+        return levelExps;
+    }
+
     public int count() {
         return quests.size();
     }
@@ -396,7 +400,7 @@ public final class QuestCatalog {
         return expectedNpcId == clickedNpcId;
     }
 
-    private static List<int[][]> parseUpdateDataTaskTable(byte[] bytes) throws IOException {
+    private List<int[][]> parseUpdateDataTaskTableAndExps(byte[] bytes) throws IOException {
         List<int[][]> table = new ArrayList<>();
         if (bytes == null || bytes.length < 25) {
             return table;
@@ -420,6 +424,14 @@ public final class QuestCatalog {
                     pairs[s][1] = dis.readByte();
                 }
                 table.add(pairs);
+            }
+            if (dis.available() >= 1) {
+                int expCount = dis.readUnsignedByte();
+                long[] exps = new long[expCount];
+                for (int i = 0; i < expCount && dis.available() >= 8; i++) {
+                    exps[i] = dis.readLong();
+                }
+                this.levelExps = exps;
             }
         } catch (EOFException ignored) {
         }

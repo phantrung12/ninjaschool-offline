@@ -79,3 +79,19 @@ _Avoid_: LevelBoss, mob tier
 **Drop Table**:
 A **Server-Only Rule** defining tiered item, currency, equipment, and skill-book drop pools by **Monster Rank** and level range alongside ground item expiration.
 _Avoid_: Loot script, drop list
+
+**Item Option**:
+A stat modifier pair on equipment or items (such as physical attack, magic attack, vitality, resistance, or upgrade bonuses) computed by item category, level tier, and enhancement level and displayed in item tooltips.
+_Avoid_: Item stat, bonus line
+
+**Enhancement Protection**:
+A safeguard mechanic for equipment upgrading where matching protection charms—or a fallback gem fee configured by **Progression Config**—prevent an item from losing enhancement levels on a failed upgrade attempt.
+_Avoid_: Guard scroll, safe stone
+
+**Food Buff**:
+A long-duration periodic regeneration effect granted by consuming food items that periodically restores vitality and chakra while the character is alive, distinct from instant-recovery potions.
+_Avoid_: Meal timer, heal over time
+
+**Monster Aggro**:
+Proactive combat initiation by eligible monsters (**Monster Rank** Elite/Chief/Boss or mid-to-high-level monsters) against nearby non-stealthed characters during world ticks.
+_Avoid_: Mob pull, auto-hit

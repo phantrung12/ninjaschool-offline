@@ -25,6 +25,7 @@ public final class CatalogStore {
     private ItemCatalog itemCatalog;
     private SkillCatalog skillCatalog;
     private QuestCatalog questCatalog;
+    private DropCatalog dropCatalog;
     private final Path rulesDir;
     private final Path jarPath;
     private final Map<Integer, Map<String, Object>> zones = new LinkedHashMap<>();
@@ -50,6 +51,7 @@ public final class CatalogStore {
         itemCatalog = new ItemCatalog(updateItem, rulesDir);
         skillCatalog = new SkillCatalog(updateSkill);
         questCatalog = new QuestCatalog(updateData, rulesDir);
+        dropCatalog = new DropCatalog(rulesDir);
 
         if (updateMap != null && jarPath != null && Files.exists(jarPath)) {
             int generated = MapGenerator.generateMissingZones(jarPath, updateMap, zonesDir);
@@ -90,6 +92,7 @@ public final class CatalogStore {
     public ItemCatalog items() { return itemCatalog; }
     public SkillCatalog skills() { return skillCatalog; }
     public QuestCatalog quests() { return questCatalog; }
+    public DropCatalog drops() { return dropCatalog; }
 
     public boolean hasZone(int mapId) {
         return zones.containsKey(mapId);

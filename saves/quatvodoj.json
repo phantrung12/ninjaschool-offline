@@ -3,12 +3,12 @@
   "characters": [
     {
       "charId": 1001,
-      "name": "hehe",
+      "name": "111",
       "gender": 0,
       "nClass": 0,
       "className": "Chưa nhập học",
       "level": 4,
-      "exp": 50,
+      "exp": 2050,
       "potentialPoint": 20,
       "skillPoint": 4,
       "potentials": [
@@ -17,24 +17,24 @@
         10,
         10
       ],
-      "head": 11,
+      "head": 27,
       "body": -1,
       "leg": -1,
-      "weapon": -1,
-      "mapId": 7,
-      "x": 1731,
-      "y": 288,
+      "weapon": 12,
+      "mapId": 22,
+      "x": 511,
+      "y": 96,
       "saveMapId": 22,
       "saveX": 200,
       "saveY": 240,
       "xu": 52000,
       "yen": 103700,
-      "luong": 103,
+      "luong": 106,
       "boxXu": 0,
-      "hp": 440,
-      "maxHp": 440,
-      "mp": 390,
-      "maxMp": 390,
+      "hp": 410,
+      "maxHp": 410,
+      "mp": 370,
+      "maxMp": 370,
       "activeSkillId": 0,
       "bag": {
         "0": {
@@ -94,69 +94,175 @@
       "dailyQuestsDone": 0,
       "mainTaskId": 3,
       "mainTaskAccepted": true,
-      "mainTaskStep": 2,
+      "mainTaskStep": 1,
       "mainTaskCount": 0
     },
     {
       "charId": 1002,
-      "name": "113",
-      "gender": 0,
+      "name": "333",
+      "gender": 1,
       "nClass": 0,
       "className": "Chưa nhập học",
-      "level": 1,
-      "exp": 0,
-      "potentialPoint": 5,
-      "skillPoint": 1,
+      "level": 6,
+      "exp": 14560,
+      "potentialPoint": 30,
+      "skillPoint": 6,
       "potentials": [
         10,
         10,
         10,
         10
       ],
-      "head": 27,
+      "head": 2,
       "body": -1,
       "leg": -1,
-      "weapon": -1,
-      "mapId": 1,
-      "x": 200,
-      "y": 384,
+      "weapon": 12,
+      "mapId": 22,
+      "x": 2581,
+      "y": 240,
       "saveMapId": 22,
       "saveX": 200,
       "saveY": 240,
-      "xu": 50000,
-      "yen": 100000,
-      "luong": 100,
+      "xu": 55500,
+      "yen": 115854,
+      "luong": 114,
       "boxXu": 0,
-      "hp": 290,
-      "maxHp": 290,
-      "mp": 280,
-      "maxMp": 280,
+      "hp": 490,
+      "maxHp": 490,
+      "mp": 430,
+      "maxMp": 430,
       "activeSkillId": 0,
       "bag": {
         "0": {
-          "templateId": 13,
-          "quantity": 2,
-          "upgrade": 0,
-          "isLock": true,
+          "templateId": 1043,
+          "quantity": 1,
+          "upgrade": 1,
+          "isLock": false,
           "isExpires": false
         },
         "1": {
-          "templateId": 18,
-          "quantity": 3,
+          "templateId": 13,
+          "quantity": 10,
           "upgrade": 0,
           "isLock": true,
           "isExpires": false
         },
         "2": {
+          "templateId": 18,
+          "quantity": 15,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "3": {
           "templateId": 23,
-          "quantity": 2,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "4": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "5": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "6": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "7": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "8": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "9": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "10": {
+          "templateId": 1,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "11": {
+          "templateId": 2,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "12": {
+          "templateId": 2,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "13": {
+          "templateId": 2,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "14": {
+          "templateId": 4,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "15": {
+          "templateId": 4,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "16": {
+          "templateId": 4,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        }
+      },
+      "box": {},
+      "equipped": {
+        "1": {
+          "templateId": 194,
+          "quantity": 1,
           "upgrade": 0,
           "isLock": true,
           "isExpires": false
         }
       },
-      "box": {},
-      "equipped": {},
       "skills": {
         "0": 1
       },
@@ -166,9 +272,9 @@
       "questTarget": 0,
       "questProgress": 0,
       "dailyQuestsDone": 0,
-      "mainTaskId": 0,
-      "mainTaskAccepted": false,
-      "mainTaskStep": 0,
+      "mainTaskId": 5,
+      "mainTaskAccepted": true,
+      "mainTaskStep": 1,
       "mainTaskCount": 0
     }
   ]

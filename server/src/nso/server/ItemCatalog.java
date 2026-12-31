@@ -24,15 +24,45 @@ public final class ItemCatalog {
         public final byte gender;
         public final String name;
         public final int level;
+        public final int part;
         public final boolean isUpToUp;
 
         public ItemTemplate(int id, byte type, byte gender, String name, int level, boolean isUpToUp) {
+            this(id, type, gender, name, level, -1, isUpToUp);
+        }
+
+        public ItemTemplate(int id, byte type, byte gender, String name, int level, int part, boolean isUpToUp) {
             this.id = id;
             this.type = type;
             this.gender = gender;
             this.name = name;
             this.level = level;
+            this.part = part;
             this.isUpToUp = isUpToUp;
+        }
+
+        public boolean isMagicWeapon() {
+            if (type != 1 || name == null) {
+                return false;
+            }
+            String lower = name.toLowerCase();
+            return lower.contains("tiêu") || lower.contains("cung") || lower.contains("quạt");
+        }
+
+        public int inferSys() {
+            if (type == 1 && name != null) {
+                String lower = name.toLowerCase();
+                if (lower.contains("kiếm") || lower.contains("tiêu")) {
+                    return 1; // Hoa
+                }
+                if (lower.contains("dao") || lower.contains("kunai") || lower.contains("cung")) {
+                    return 2; // Bang
+                }
+                if (lower.contains("đao") || lower.contains("quạt")) {
+                    return 3; // Phong
+                }
+            }
+            return (Math.abs(id) % 3) + 1;
         }
 
         /**
@@ -88,9 +118,9 @@ public final class ItemCatalog {
                 dis.readUTF(); // description
                 int level = dis.readUnsignedByte();
                 dis.readShort(); // iconId
-                dis.readShort(); // part
+                int part = dis.readShort(); // part
                 boolean isUpToUp = dis.readBoolean();
-                templates.add(new ItemTemplate(i, type, gender, name, level, isUpToUp));
+                templates.add(new ItemTemplate(i, type, gender, name, level, part, isUpToUp));
             }
         } catch (java.io.EOFException ignored) {
         }
@@ -198,10 +228,13 @@ public final class ItemCatalog {
                 new ShopEntry(259, 0, 0, 10), // Mat na Muramasa
                 new ShopEntry(246, 0, 0, 15)  // Doi den
         ));
-        m.put(34, List.of( // Goosho Dac biet / Da cuong hoa
+        m.put(34, List.of( // Goosho Dac biet / Da cuong hoa & Bao hiem
                 new ShopEntry(3, 500, 0, 0),
                 new ShopEntry(4, 1500, 0, 0),
                 new ShopEntry(5, 4000, 0, 0),
+                new ShopEntry(242, 0, 0, 2),   // Bao hiem so cap
+                new ShopEntry(284, 0, 0, 5),   // Bao hiem trung cap
+                new ShopEntry(285, 0, 0, 10),  // Bao hiem cao cap
                 new ShopEntry(263, 0, 2500, 0)
         ));
         m.put(20, List.of( // Binh khi (Vu khi)
@@ -237,6 +270,10 @@ public final class ItemCatalog {
 
     public List<ShopEntry> getShop(int typeUi) {
         return shops.getOrDefault(typeUi, Collections.emptyList());
+    }
+
+    public List<ItemTemplate> allTemplates() {
+        return Collections.unmodifiableList(templates);
     }
 
     public int count() {
