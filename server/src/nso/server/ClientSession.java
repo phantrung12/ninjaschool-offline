@@ -29,8 +29,8 @@ public final class ClientSession implements Runnable {
     private static final long FOOD_DURATION_MS = 30L * 60L * 1000L;
     private static final long FOOD_TICK_MS = 2000L;
     private static final long AGGRO_GRACE_MS = 3000L;
-    private static final int AGGRO_RANGE_X = 160;
-    private static final int AGGRO_RANGE_Y = 90;
+    private static final int AGGRO_RANGE_X = 32;
+    private static final int AGGRO_RANGE_Y = 12;
     private static final int MAX_AGGRO_MOBS_PER_TICK = 2;
 
     // Online-only client commands rejected softly with an offline notice.
@@ -88,6 +88,9 @@ public final class ClientSession implements Runnable {
         } catch (Exception e) {
             System.err.println("[Session] Closed: " + e.getMessage());
         } finally {
+            if (activeChar != null) {
+                activeChar.pauseFoodTiming(System.currentTimeMillis());
+            }
             autoSave();
         }
     }
@@ -113,8 +116,8 @@ public final class ClientSession implements Runnable {
             case -17 -> handlePortalRequest();
             case -14 -> handlePickUp(pkt);
             case -12 -> handleDropBagItem(pkt);
-            case -9 -> handleReviveAtSpot();
-            case -10 -> handleReturnToTown();
+            case -9 -> handleReturnToTown();
+            case -10 -> handleReviveAtSpot();
             case 11 -> handleUseOrEquipItem(pkt);
             case 13 -> handleBuyItem(pkt);
             case 14 -> handleSellItem(pkt);
@@ -351,6 +354,7 @@ public final class ClientSession implements Runnable {
         if (activeChar.mainTaskAccepted) {
             sendMainTaskPacket();
         }
+        activeChar.activateFoodTiming(System.currentTimeMillis());
         sendActiveEffectsToClient();
     }
 
@@ -566,13 +570,9 @@ public final class ClientSession implements Runnable {
         activeChar.mp = activeChar.maxMp;
         activeChar.aggroGraceUntilMs = System.currentTimeMillis() + AGGRO_GRACE_MS;
         int destMap = catalogs.hasZone(activeChar.saveMapId) ? activeChar.saveMapId : 22;
-        codec.writeToClient(out, Packet.builder(72)
-                .writeByte(0)
-                .writeShort(activeChar.saveX)
-                .writeShort(activeChar.saveY)
-                .writeLong(activeChar.exp)
-                .build());
         enterZone(destMap, activeChar.saveX, activeChar.saveY, true);
+        codec.writeToClient(out, Packet.builder(-10).build());
+        sendCurrencyAndHpMp();
     }
 
     private void handleUseOrEquipItem(Packet pkt) throws IOException {
@@ -630,6 +630,7 @@ public final class ClientSession implements Runnable {
             activeChar.foodName = tpl.name;
             activeChar.foodHpPerTick = tickAmt;
             activeChar.foodMpPerTick = tickAmt;
+            activeChar.foodRemainingMs = FOOD_DURATION_MS;
             activeChar.foodExpiresAtMs = now + FOOD_DURATION_MS;
             activeChar.foodLastTickMs = now;
             consumeBagSlot(slot, 1);
@@ -1828,8 +1829,8 @@ public final class ClientSession implements Runnable {
 
         for (ZoneInstance.MobState mob : validTargets) {
             if (mob.templateId != 0) {
-                int mobDodge = 5 + mob.level * 2 + mob.levelBoss * 10;
-                int hitChance = Math.max(65, Math.min(100, 75 + (activeChar.accuracyStat - mobDodge) / 4));
+                int mobDodge = 5 + mob.level * 2 + mob.levelBoss * 10 + mob.getRankDodgeBonus();
+                int hitChance = Math.max(60, Math.min(100, 75 + (activeChar.accuracyStat - mobDodge) / 4));
                 if (ThreadLocalRandom.current().nextInt(100) >= hitChance) {
                     codec.writeToClient(out, Packet.builder(-1)
                             .writeByte(mob.mobId)
@@ -1914,14 +1915,16 @@ public final class ClientSession implements Runnable {
         }
         int freezeChance = skill.getOptionParam(25) + skill.getOptionParam(35) + skill.getOptionParam(70);
         if (freezeChance > 0 && rng.nextInt(100) < Math.min(85, freezeChance)) {
-            long dur = skill.hasOption(35) ? 3000L : 1800L;
+            long baseDur = skill.hasOption(35) ? 3000L : 1800L;
+            long dur = Math.max(400L, Math.round(baseDur * mob.getRankCcDurationFactor()));
             mob.isIce = true;
             mob.statusUntilMs = Math.max(mob.statusUntilMs, now + dur);
             codec.writeToClient(out, Packet.builder(90).writeByte(mob.mobId).writeBoolean(true).build());
         }
         int stunChance = skill.getOptionParam(26) + skill.getOptionParam(36) + skill.getOptionParam(55);
         if (stunChance > 0 && rng.nextInt(100) < Math.min(85, stunChance)) {
-            long dur = skill.hasOption(36) ? 2500L : 1500L;
+            long baseDur = skill.hasOption(36) ? 2500L : 1500L;
+            long dur = Math.max(400L, Math.round(baseDur * mob.getRankCcDurationFactor()));
             mob.isWind = true;
             mob.statusUntilMs = Math.max(mob.statusUntilMs, now + dur);
             codec.writeToClient(out, Packet.builder(91).writeByte(mob.mobId).writeBoolean(true).build());
@@ -1942,25 +1945,34 @@ public final class ClientSession implements Runnable {
         List<ZoneInstance.DropItem> spawned = currentZone.spawnDropsOnKill(
                 mob, config.dropMultiplier, catalogs.drops(), catalogs.items(), now
         );
-        ZoneInstance.DropItem primary = spawned.get(0);
-        codec.writeToClient(out, Packet.builder(-4)
-                .writeByte(mob.mobId)
-                .writeInt(lastDmg)
-                .writeBoolean(crit)
-                .writeShort(primary.itemMapId)
-                .writeShort(primary.templateId)
-                .writeShort(primary.x)
-                .writeShort(primary.y)
-                .build());
-        for (int i = 1; i < spawned.size(); i++) {
-            ZoneInstance.DropItem extra = spawned.get(i);
-            codec.writeToClient(out, Packet.builder(6)
-                    .writeShort(extra.itemMapId)
-                    .writeShort(extra.templateId)
-                    .writeShort(extra.x)
-                    .writeShort(extra.y)
-                    .writeInt(0)
+        if (spawned.isEmpty()) {
+            codec.writeToClient(out, Packet.builder(-4)
+                    .writeByte(mob.mobId)
+                    .writeInt(lastDmg)
+                    .writeBoolean(crit)
+                    .writeShort(-1)
                     .build());
+        } else {
+            ZoneInstance.DropItem primary = spawned.get(0);
+            codec.writeToClient(out, Packet.builder(-4)
+                    .writeByte(mob.mobId)
+                    .writeInt(lastDmg)
+                    .writeBoolean(crit)
+                    .writeShort(primary.itemMapId)
+                    .writeShort(primary.templateId)
+                    .writeShort(primary.x)
+                    .writeShort(primary.y)
+                    .build());
+            for (int i = 1; i < spawned.size(); i++) {
+                ZoneInstance.DropItem extra = spawned.get(i);
+                codec.writeToClient(out, Packet.builder(6)
+                        .writeShort(extra.itemMapId)
+                        .writeShort(extra.templateId)
+                        .writeShort(extra.x)
+                        .writeShort(extra.y)
+                        .writeInt(0)
+                        .build());
+            }
         }
 
         double xpMult = config.xpMultiplier * mob.getRankExpMultiplier()
@@ -2167,23 +2179,24 @@ public final class ClientSession implements Runnable {
             return;
         }
 
-        double rawDmg = (mob.level * 4.2) * mob.getRankDamageMultiplier();
+        double rawDmg = (mob.level * 5.5 + mob.level * mob.level * 0.12) * mob.getRankDamageMultiplier();
         int resist = switch (mob.sys) {
             case 1 -> activeChar.resistFire;
             case 2 -> activeChar.resistIce;
             case 3 -> activeChar.resistWind;
             default -> (activeChar.resistFire + activeChar.resistIce + activeChar.resistWind) / 3;
         };
-        int mitigated = (int) Math.max(1L, Math.round(rawDmg) - (activeChar.defenseStat / 2) - (resist / 4));
+        int minFloor = Math.max(1, (int) Math.round(mob.level * 0.8 * mob.getRankDamageMultiplier()));
+        int mitigated = (int) Math.max(minFloor, Math.round(rawDmg) - (activeChar.defenseStat / 2) - (resist / 4));
         if (activeChar.buffDamageReducePct > 0) {
-            mitigated = Math.max(1, mitigated * (100 - Math.min(75, activeChar.buffDamageReducePct)) / 100);
+            mitigated = Math.max(minFloor, mitigated * (100 - Math.min(75, activeChar.buffDamageReducePct)) / 100);
         }
         if (activeChar.buffMpShieldPct > 0 && activeChar.mp > 0) {
             int mpAbsorb = Math.min(activeChar.mp, mitigated * Math.min(80, activeChar.buffMpShieldPct) / 100);
             activeChar.mp -= mpAbsorb;
             mitigated = Math.max(0, mitigated - mpAbsorb);
         }
-        int dmg = Math.max(1, mitigated);
+        int dmg = activeChar.buffMpShieldPct > 0 ? Math.max(0, mitigated) : Math.max(minFloor, mitigated);
         activeChar.hp = Math.max(0, activeChar.hp - dmg);
         codec.writeToClient(out, Packet.builder(-3)
                 .writeByte(mob.mobId)
@@ -2463,12 +2476,7 @@ public final class ClientSession implements Runnable {
         if (now >= activeChar.foodExpiresAtMs) {
             String expiredName = activeChar.foodName;
             int expiredEffId = activeChar.foodEffectId;
-            activeChar.foodTemplateId = -1;
-            activeChar.foodEffectId = -1;
-            activeChar.foodName = "";
-            activeChar.foodHpPerTick = 0;
-            activeChar.foodMpPerTick = 0;
-            activeChar.foodExpiresAtMs = 0L;
+            activeChar.clearFoodBuff();
             if (expiredEffId >= 0) {
                 sendRemoveEffect(expiredEffId);
             }
@@ -2503,7 +2511,7 @@ public final class ClientSession implements Runnable {
             if (mob.hp <= 0 || mob.templateId == 0) {
                 continue;
             }
-            boolean aggressive = mob.isBoss || mob.levelBoss > 0 || mob.level >= 10;
+            boolean aggressive = mob.templateId != 0;
             if (!aggressive) {
                 continue;
             }
@@ -3107,6 +3115,9 @@ public final class ClientSession implements Runnable {
             return;
         }
         if (step.mobTemplateId >= 0 && mob.templateId != step.mobTemplateId) {
+            return;
+        }
+        if (ThreadLocalRandom.current().nextInt(100) >= 45) {
             return;
         }
         String itemName = "vật phẩm nhiệm vụ";

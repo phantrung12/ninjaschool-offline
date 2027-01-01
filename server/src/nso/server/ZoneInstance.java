@@ -114,11 +114,40 @@ public final class ZoneInstance {
         }
 
         public double getRankDamageMultiplier() {
-            if (isBoss || levelBoss >= 2) {
-                return 1.55;
+            if (isBoss || levelBoss >= 3) {
+                return 2.5;
+            }
+            if (levelBoss == 2) {
+                return 2.0;
             }
             if (levelBoss == 1) {
-                return 1.35;
+                return 1.5;
+            }
+            return 1.0;
+        }
+
+        public int getRankDodgeBonus() {
+            if (isBoss || levelBoss >= 3) {
+                return 18;
+            }
+            if (levelBoss == 2) {
+                return 12;
+            }
+            if (levelBoss == 1) {
+                return 6;
+            }
+            return 0;
+        }
+
+        public double getRankCcDurationFactor() {
+            if (isBoss || levelBoss >= 3) {
+                return 0.40;
+            }
+            if (levelBoss == 2) {
+                return 0.55;
+            }
+            if (levelBoss == 1) {
+                return 0.75;
             }
             return 1.0;
         }

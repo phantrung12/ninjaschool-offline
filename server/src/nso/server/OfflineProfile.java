@@ -94,11 +94,11 @@ public final class OfflineProfile {
         public int leg = -1;
         public int weapon = -1;
         public int mapId = 22; // Lang Tone default
-        public int x = 200;
-        public int y = 240;
+        public int x = 540;
+        public int y = 216;
         public int saveMapId = 22;
-        public int saveX = 200;
-        public int saveY = 240;
+        public int saveX = 540;
+        public int saveY = 216;
         public int xu;
         public int yen;
         public int luong;
@@ -155,14 +155,45 @@ public final class OfflineProfile {
         public transient long buffLastRegenMs = 0L;
         public transient long hpPotionReadyAtMs = 0L;
         public transient long mpPotionReadyAtMs = 0L;
-        public transient int foodTemplateId = -1;
-        public transient int foodEffectId = -1;
-        public transient String foodName = "";
-        public transient int foodHpPerTick = 0;
-        public transient int foodMpPerTick = 0;
+        public int foodTemplateId = -1;
+        public int foodEffectId = -1;
+        public String foodName = "";
+        public int foodHpPerTick = 0;
+        public int foodMpPerTick = 0;
+        public long foodRemainingMs = 0L;
         public transient long foodExpiresAtMs = 0L;
         public transient long foodLastTickMs = 0L;
         public transient long aggroGraceUntilMs = 0L;
+
+        public void activateFoodTiming(long nowMs) {
+            if (foodTemplateId >= 0 && foodRemainingMs > 0L) {
+                foodExpiresAtMs = nowMs + foodRemainingMs;
+                foodLastTickMs = nowMs;
+            } else {
+                clearFoodBuff();
+            }
+        }
+
+        public void pauseFoodTiming(long nowMs) {
+            if (foodTemplateId >= 0 && foodExpiresAtMs > 0L) {
+                foodRemainingMs = Math.max(0L, foodExpiresAtMs - nowMs);
+                foodExpiresAtMs = 0L;
+                if (foodRemainingMs <= 0L) {
+                    clearFoodBuff();
+                }
+            }
+        }
+
+        public void clearFoodBuff() {
+            foodTemplateId = -1;
+            foodEffectId = -1;
+            foodName = "";
+            foodHpPerTick = 0;
+            foodMpPerTick = 0;
+            foodRemainingMs = 0L;
+            foodExpiresAtMs = 0L;
+            foodLastTickMs = 0L;
+        }
 
         public void initStarterItems() {
             bag[0] = new BagItem(13, 3, (byte) 0, true); // Binh HP cuc tieu x3
@@ -709,6 +740,26 @@ public final class OfflineProfile {
             m.put("mainTaskAccepted", mainTaskAccepted);
             m.put("mainTaskStep", mainTaskStep);
             m.put("mainTaskCount", mainTaskCount);
+            long remFoodMs = foodTemplateId >= 0
+                    ? (foodExpiresAtMs > 0L
+                        ? Math.max(0L, foodExpiresAtMs - System.currentTimeMillis())
+                        : Math.max(0L, foodRemainingMs))
+                    : 0L;
+            if (foodTemplateId >= 0 && remFoodMs > 0L) {
+                m.put("foodTemplateId", foodTemplateId);
+                m.put("foodEffectId", foodEffectId);
+                m.put("foodName", foodName);
+                m.put("foodHpPerTick", foodHpPerTick);
+                m.put("foodMpPerTick", foodMpPerTick);
+                m.put("foodRemainingMs", remFoodMs);
+            } else {
+                m.put("foodTemplateId", -1);
+                m.put("foodEffectId", -1);
+                m.put("foodName", "");
+                m.put("foodHpPerTick", 0);
+                m.put("foodMpPerTick", 0);
+                m.put("foodRemainingMs", 0L);
+            }
             return m;
         }
 
@@ -734,11 +785,19 @@ public final class OfflineProfile {
             c.leg = ((Number) m.getOrDefault("leg", -1)).intValue();
             c.weapon = ((Number) m.getOrDefault("weapon", -1)).intValue();
             c.mapId = ((Number) m.getOrDefault("mapId", 22)).intValue();
-            c.x = ((Number) m.getOrDefault("x", 200)).intValue();
-            c.y = ((Number) m.getOrDefault("y", 240)).intValue();
+            c.x = ((Number) m.getOrDefault("x", 540)).intValue();
+            c.y = ((Number) m.getOrDefault("y", 216)).intValue();
             c.saveMapId = ((Number) m.getOrDefault("saveMapId", c.mapId)).intValue();
             c.saveX = ((Number) m.getOrDefault("saveX", c.x)).intValue();
             c.saveY = ((Number) m.getOrDefault("saveY", c.y)).intValue();
+            if (c.mapId == 22 && c.x == 200 && c.y == 240) {
+                c.x = 540;
+                c.y = 216;
+            }
+            if (c.saveMapId == 22 && c.saveX == 200 && c.saveY == 240) {
+                c.saveX = 540;
+                c.saveY = 216;
+            }
             c.xu = ((Number) m.getOrDefault("xu", 0)).intValue();
             c.yen = ((Number) m.getOrDefault("yen", 0)).intValue();
             c.luong = ((Number) m.getOrDefault("luong", 0)).intValue();
@@ -757,6 +816,15 @@ public final class OfflineProfile {
             c.mainTaskAccepted = Boolean.TRUE.equals(m.get("mainTaskAccepted"));
             c.mainTaskStep = ((Number) m.getOrDefault("mainTaskStep", 0)).intValue();
             c.mainTaskCount = ((Number) m.getOrDefault("mainTaskCount", 0)).intValue();
+            c.foodTemplateId = ((Number) m.getOrDefault("foodTemplateId", -1)).intValue();
+            c.foodEffectId = ((Number) m.getOrDefault("foodEffectId", -1)).intValue();
+            c.foodName = String.valueOf(m.getOrDefault("foodName", ""));
+            c.foodHpPerTick = ((Number) m.getOrDefault("foodHpPerTick", 0)).intValue();
+            c.foodMpPerTick = ((Number) m.getOrDefault("foodMpPerTick", 0)).intValue();
+            c.foodRemainingMs = ((Number) m.getOrDefault("foodRemainingMs", 0L)).longValue();
+            if (c.foodTemplateId < 0 || c.foodRemainingMs <= 0L) {
+                c.clearFoodBuff();
+            }
 
             if (m.get("claimedLevelRewards") instanceof List<?> cr) {
                 for (Object item : cr) {

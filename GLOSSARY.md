@@ -73,12 +73,16 @@ A timed combat condition—such as Burn, Freeze, or Stun—or self-buff applied 
 _Avoid_: Debuff, effect tick
 
 **Monster Rank**:
-The tier of a monster instance within a **Zone Layout**—Normal, Elite (`Tinh Anh`), Chief (`Thủ Lĩnh`), or World Boss—that scales its vitality, counterattack damage, experience yield, and loot table.
+The tier of a monster instance within a **Zone Layout**—Normal, Elite (`Tinh Anh`), Chief (`Thủ Lĩnh`), or World Boss—that scales its vitality, counterattack damage, evasion, crowd-control resistance, experience yield, and loot table.
 _Avoid_: LevelBoss, mob tier
 
 **Drop Table**:
-A **Server-Only Rule** defining tiered item, currency, equipment, and skill-book drop pools by **Monster Rank** and level range alongside ground item expiration.
+A **Server-Only Rule** defining overall drop probability, tiered item, currency, standard ninja equipment, and skill-book drop pools—with stone tiers capped by monster level—by **Monster Rank** and level range alongside ground item expiration.
 _Avoid_: Loot script, drop list
+
+**Quest Drop**:
+A probabilistic task-item award granted when defeating a monster matching an active collection quest step.
+_Avoid_: Auto quest credit
 
 **Item Option**:
 A stat modifier pair on equipment or items (such as physical attack, magic attack, vitality, resistance, or upgrade bonuses) computed by item category, level tier, and enhancement level and displayed in item tooltips.
@@ -93,5 +97,5 @@ A long-duration periodic regeneration effect granted by consuming food items tha
 _Avoid_: Meal timer, heal over time
 
 **Monster Aggro**:
-Proactive combat initiation by eligible monsters (**Monster Rank** Elite/Chief/Boss or mid-to-high-level monsters) against nearby non-stealthed characters during world ticks.
+Proactive combat initiation by all non-dummy monsters across every **Monster Rank** and level against nearby non-stealthed characters during world ticks.
 _Avoid_: Mob pull, auto-hit

@@ -19,6 +19,7 @@ public final class DropCatalog {
     public static final long DEFAULT_DROP_TTL_MS = 60_000L;
 
     public static final class DropTier {
+        public final int dropChancePct;
         public final int minDrops;
         public final int maxDrops;
         public final int yenChancePct;
@@ -35,6 +36,17 @@ public final class DropCatalog {
                 int stoneChancePct, int equipChancePct, int bookChancePct,
                 int minStoneTier, int maxStoneTier, int maxPreUpgrade
         ) {
+            this(100, minDrops, maxDrops, yenChancePct, potionChancePct,
+                    stoneChancePct, equipChancePct, bookChancePct,
+                    minStoneTier, maxStoneTier, maxPreUpgrade);
+        }
+
+        public DropTier(
+                int dropChancePct, int minDrops, int maxDrops, int yenChancePct, int potionChancePct,
+                int stoneChancePct, int equipChancePct, int bookChancePct,
+                int minStoneTier, int maxStoneTier, int maxPreUpgrade
+        ) {
+            this.dropChancePct = Math.max(0, Math.min(100, dropChancePct));
             this.minDrops = Math.max(1, minDrops);
             this.maxDrops = Math.max(this.minDrops, maxDrops);
             this.yenChancePct = Math.max(0, yenChancePct);
@@ -49,6 +61,7 @@ public final class DropCatalog {
 
         public Map<String, Object> toMap() {
             Map<String, Object> m = new LinkedHashMap<>();
+            m.put("dropChancePct", dropChancePct);
             m.put("minDrops", minDrops);
             m.put("maxDrops", maxDrops);
             m.put("yenChancePct", yenChancePct);
@@ -67,6 +80,7 @@ public final class DropCatalog {
                 return fallback;
             }
             return new DropTier(
+                    num(m.get("dropChancePct"), fallback.dropChancePct),
                     num(m.get("minDrops"), fallback.minDrops),
                     num(m.get("maxDrops"), fallback.maxDrops),
                     num(m.get("yenChancePct"), fallback.yenChancePct),
@@ -108,10 +122,10 @@ public final class DropCatalog {
     }
 
     private void initDefaultTiers() {
-        tiers.put("normal", new DropTier(1, 1, 42, 38, 18, 2, 0, 0, 4, 0));
-        tiers.put("elite", new DropTier(2, 3, 25, 20, 28, 20, 7, 2, 6, 1));
-        tiers.put("chief", new DropTier(2, 4, 15, 15, 28, 27, 15, 3, 7, 3));
-        tiers.put("boss", new DropTier(3, 4, 10, 10, 25, 33, 22, 4, 8, 3));
+        tiers.put("normal", new DropTier(25, 1, 1, 40, 37, 18, 5, 0, 0, 4, 0));
+        tiers.put("elite", new DropTier(100, 2, 3, 22, 18, 25, 28, 7, 2, 6, 1));
+        tiers.put("chief", new DropTier(100, 2, 4, 13, 12, 25, 35, 15, 3, 7, 3));
+        tiers.put("boss", new DropTier(100, 3, 4, 8, 8, 20, 45, 19, 4, 8, 3));
     }
 
     @SuppressWarnings("unchecked")
@@ -162,6 +176,12 @@ public final class DropCatalog {
     public List<DropCandidate> rollDrops(ZoneInstance.MobState mob, double dropMultiplier, ItemCatalog items) {
         DropTier tier = tierForMob(mob);
         ThreadLocalRandom rng = ThreadLocalRandom.current();
+        if (tier.dropChancePct < 100) {
+            double effectiveChance = Math.min(1.0, (tier.dropChancePct / 100.0) * Math.max(0.1, dropMultiplier));
+            if (rng.nextDouble() > effectiveChance) {
+                return List.of();
+            }
+        }
         int count = tier.minDrops == tier.maxDrops
                 ? tier.minDrops
                 : rng.nextInt(tier.minDrops, tier.maxDrops + 1);
@@ -229,9 +249,18 @@ public final class DropCatalog {
     }
 
     private static int pickStoneId(int mobLevel, DropTier tier, ThreadLocalRandom rng) {
-        int levelTier = Math.min(7, Math.max(0, mobLevel / 15));
-        int minTier = Math.max(tier.minStoneTier, levelTier);
-        int maxTier = Math.max(minTier, tier.maxStoneTier);
+        int levelCap;
+        if (mobLevel < 10) {
+            levelCap = 1; // Da 1..2
+        } else if (mobLevel < 20) {
+            levelCap = 2; // Da 1..3
+        } else if (mobLevel < 40) {
+            levelCap = 3; // Da 2..4
+        } else {
+            levelCap = Math.min(tier.maxStoneTier, 4 + (mobLevel - 40) / 15);
+        }
+        int minTier = Math.min(levelCap, Math.max(tier.minStoneTier, mobLevel / 20));
+        int maxTier = Math.max(minTier, Math.min(tier.maxStoneTier, levelCap));
         return minTier == maxTier ? minTier : rng.nextInt(minTier, maxTier + 1);
     }
 
@@ -245,13 +274,13 @@ public final class DropCatalog {
         int maxLvl = Math.max(10, mobLevel + 5);
         List<ItemCatalog.ItemTemplate> pool = new ArrayList<>();
         for (ItemCatalog.ItemTemplate tpl : items.allTemplates()) {
-            if (tpl.isEquipment() && tpl.level >= minLvl && tpl.level <= maxLvl) {
+            if (tpl.isStandardDropEquipment() && tpl.level >= minLvl && tpl.level <= maxLvl) {
                 pool.add(tpl);
             }
         }
         if (pool.isEmpty()) {
             for (ItemCatalog.ItemTemplate tpl : items.allTemplates()) {
-                if (tpl.isEquipment() && tpl.level <= mobLevel + 15) {
+                if (tpl.isStandardDropEquipment() && tpl.level <= mobLevel + 10) {
                     pool.add(tpl);
                 }
             }

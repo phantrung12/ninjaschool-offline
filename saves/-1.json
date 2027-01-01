@@ -1,0 +1,212 @@
+{
+  "username": "-1",
+  "characters": [
+    {
+      "charId": 1001,
+      "name": "teo123",
+      "gender": 1,
+      "nClass": 0,
+      "className": "Chưa nhập học",
+      "level": 8,
+      "exp": 46620,
+      "potentialPoint": 40,
+      "skillPoint": 8,
+      "potentials": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "head": 2,
+      "body": -1,
+      "leg": -1,
+      "weapon": 12,
+      "mapId": 22,
+      "x": 487,
+      "y": 216,
+      "saveMapId": 22,
+      "saveX": 487,
+      "saveY": 216,
+      "xu": 64500,
+      "yen": 135754,
+      "luong": 128,
+      "boxXu": 0,
+      "hp": 570,
+      "maxHp": 570,
+      "mp": 490,
+      "maxMp": 490,
+      "activeSkillId": 0,
+      "bag": {
+        "0": {
+          "templateId": 104,
+          "quantity": 1,
+          "upgrade": 1,
+          "isLock": false,
+          "isExpires": false
+        },
+        "1": {
+          "templateId": 201,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "2": {
+          "templateId": 124,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "3": {
+          "templateId": 13,
+          "quantity": 18,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "4": {
+          "templateId": 14,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "5": {
+          "templateId": 18,
+          "quantity": 17,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "6": {
+          "templateId": 23,
+          "quantity": 2,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "7": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "8": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "9": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "10": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "11": {
+          "templateId": 1,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "12": {
+          "templateId": 1,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "13": {
+          "templateId": 1,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "14": {
+          "templateId": 1,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "15": {
+          "templateId": 1,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "16": {
+          "templateId": 1,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        },
+        "17": {
+          "templateId": 2,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "18": {
+          "templateId": 242,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        },
+        "19": {
+          "templateId": 0,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": false,
+          "isExpires": false
+        }
+      },
+      "box": {},
+      "equipped": {
+        "1": {
+          "templateId": 194,
+          "quantity": 1,
+          "upgrade": 0,
+          "isLock": true,
+          "isExpires": false
+        }
+      },
+      "skills": {
+        "0": 1
+      },
+      "claimedLevelRewards": [],
+      "questMobTemplateId": -1,
+      "questMobName": "",
+      "questTarget": 0,
+      "questProgress": 0,
+      "dailyQuestsDone": 0,
+      "mainTaskId": 8,
+      "mainTaskAccepted": false,
+      "mainTaskStep": 0,
+      "mainTaskCount": 0,
+      "foodTemplateId": -1,
+      "foodEffectId": -1,
+      "foodName": "",
+      "foodHpPerTick": 0,
+      "foodMpPerTick": 0,
+      "foodRemainingMs": 0
+    }
+  ]
+}

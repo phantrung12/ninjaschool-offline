@@ -21,19 +21,56 @@ import java.util.Map;
  */
 public final class ProtocolAndServerTest {
 
+    @FunctionalInterface
+    private interface TestAction {
+        void run() throws Exception;
+    }
+
     public static void main(String[] args) throws Exception {
-        testXorCodecRoundTrip();
-        testJsonRoundTrip();
-        testOfflineServerTcpFlow();
-        testScarecrowQuestAndStats();
-        testModule2QuestMechanics();
-        testModule3SkillsCombatAndDrops();
-        testModule3InventoryStatsAndKenshinto();
-        testModule4RecoveryAndMobAggro();
-        testCumulativeExpMatchesClientTable();
-        testHudQuestAndTimedEffectPackets();
-        testRealCapturedDataIfPresent();
-        System.out.println("ALL TESTS PASSED");
+        Map<String, TestAction> tests = new java.util.LinkedHashMap<>();
+        tests.put("testXorCodecRoundTrip", ProtocolAndServerTest::testXorCodecRoundTrip);
+        tests.put("testJsonRoundTrip", ProtocolAndServerTest::testJsonRoundTrip);
+        tests.put("testOfflineServerTcpFlow", ProtocolAndServerTest::testOfflineServerTcpFlow);
+        tests.put("testScarecrowQuestAndStats", ProtocolAndServerTest::testScarecrowQuestAndStats);
+        tests.put("testModule2QuestMechanics", ProtocolAndServerTest::testModule2QuestMechanics);
+        tests.put("testModule3SkillsCombatAndDrops", ProtocolAndServerTest::testModule3SkillsCombatAndDrops);
+        tests.put("testModule3InventoryStatsAndKenshinto", ProtocolAndServerTest::testModule3InventoryStatsAndKenshinto);
+        tests.put("testModule4RecoveryAndMobAggro", ProtocolAndServerTest::testModule4RecoveryAndMobAggro);
+        tests.put("testCumulativeExpMatchesClientTable", ProtocolAndServerTest::testCumulativeExpMatchesClientTable);
+        tests.put("testHudQuestAndTimedEffectPackets", ProtocolAndServerTest::testHudQuestAndTimedEffectPackets);
+        tests.put("testFoodBuffPersistsAcrossReconnectAndRestart", ProtocolAndServerTest::testFoodBuffPersistsAcrossReconnectAndRestart);
+        tests.put("testDropBalanceQuestRateAndMobDifficulty", ProtocolAndServerTest::testDropBalanceQuestRateAndMobDifficulty);
+        tests.put("testReviveAndReturnToTownCommands", ProtocolAndServerTest::testReviveAndReturnToTownCommands);
+        tests.put("testRealCapturedDataIfPresent", ProtocolAndServerTest::testRealCapturedDataIfPresent);
+
+        if (args.length == 0) {
+            for (Map.Entry<String, TestAction> entry : tests.entrySet()) {
+                entry.getValue().run();
+            }
+            System.out.println("ALL TESTS PASSED (" + tests.size() + ")");
+            return;
+        }
+
+        int ran = 0;
+        for (Map.Entry<String, TestAction> entry : tests.entrySet()) {
+            String name = entry.getKey();
+            boolean matched = false;
+            for (String filter : args) {
+                if (name.equalsIgnoreCase(filter) || name.toLowerCase().contains(filter.toLowerCase())) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (matched) {
+                entry.getValue().run();
+                System.out.println("PASS: " + name);
+                ran++;
+            }
+        }
+        if (ran == 0) {
+            throw new IllegalArgumentException("No tests matched filter: " + java.util.Arrays.toString(args));
+        }
+        System.out.println("SELECTED TESTS PASSED (" + ran + ")");
     }
 
     private static void testRealCapturedDataIfPresent() throws Exception {
@@ -579,8 +616,8 @@ public final class ProtocolAndServerTest {
             assertEq((byte) -3, codec.readFromServer(in).cmd(), "mob counter-attack cmd -3");
             assertEq((byte) -30, codec.readFromServer(in).cmd(), "hp sync after counter-attack");
 
-            // Revive at spot (cmd -9) -> cmd 72, cmd -30, cmd -24
-            codec.writeToServer(out, Packet.builder(-9).build());
+            // Revive at spot (cmd -10) -> cmd 72, cmd -30, cmd -24
+            codec.writeToServer(out, Packet.builder(-10).build());
             assertEq((byte) 72, codec.readFromServer(in).cmd(), "revive cmd 72");
             assertEq((byte) -30, codec.readFromServer(in).cmd(), "revive currency/hp sync");
             assertEq((byte) -24, codec.readFromServer(in).cmd(), "revive toast");
@@ -1945,6 +1982,319 @@ public final class ProtocolAndServerTest {
             bar.readByte(); // -101
             assertEq((byte) 25, bar.readByte(), "Kage Bunshin effId=25 (icon 1248)");
             readUntilCmd(in, codec, (byte) -24);
+        } finally {
+            server.stop();
+            t.join(1000);
+        }
+    }
+
+    private static void setupMinimalData(Path tempRoot) throws Exception {
+        Path realData = Path.of("d:/Project/ninjaschool-offline/data");
+        Files.createDirectories(tempRoot.resolve("data/catalogs"));
+        Files.createDirectories(tempRoot.resolve("data/zones"));
+        Files.createDirectories(tempRoot.resolve("data/rules"));
+        Files.createDirectories(tempRoot.resolve("config"));
+        Files.createDirectories(tempRoot.resolve("saves"));
+        for (String bin : List.of("updateData.bin", "updateMap.bin", "updateSkill.bin", "updateItem.bin", "versionDm.bin")) {
+            if (Files.exists(realData.resolve("catalogs/" + bin))) {
+                Files.copy(realData.resolve("catalogs/" + bin), tempRoot.resolve("data/catalogs/" + bin));
+            }
+        }
+        if (Files.exists(realData.resolve("zones/map_22.json"))) {
+            Files.copy(realData.resolve("zones/map_22.json"), tempRoot.resolve("data/zones/map_22.json"));
+        }
+        if (Files.exists(realData.resolve("rules/quests.json"))) {
+            Files.copy(realData.resolve("rules/quests.json"), tempRoot.resolve("data/rules/quests.json"));
+        }
+        if (Files.exists(realData.resolve("rules/drops.json"))) {
+            Files.copy(realData.resolve("rules/drops.json"), tempRoot.resolve("data/rules/drops.json"));
+        }
+        Files.writeString(tempRoot.resolve("config/progression.json"),
+                "{\"enforceQuestLevel\":true,\"allowGmCommands\":true,\"xpMultiplier\":1.0,\"dropMultiplier\":1.0}");
+    }
+
+    private static void testFoodBuffPersistsAcrossReconnectAndRestart() throws Exception {
+        Path tempDir = Files.createTempDirectory("nso-food-persist-");
+        setupMinimalData(tempDir);
+
+        int port;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+
+        // Session 1: eat food (slot 2 = Com nam, id 23) and disconnect
+        OfflineServer server1 = new OfflineServer(port, tempDir);
+        Thread t1 = Thread.ofVirtual().start(() -> {
+            try {
+                server1.start();
+            } catch (Exception ignored) {
+            }
+        });
+        server1.awaitReady();
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(3000);
+            DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
+            XorCodec codec = new XorCodec();
+
+            codec.writeToServer(out, Packet.builder(XorCodec.CMD_HANDSHAKE_KEY).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("foodtester").writeUTF("pw").writeUTF("2.5.1").build());
+            readUntilCmd(in, codec, (byte) -29);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-101).build());
+            readUntilCmd(in, codec, (byte) -28);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-125).writeUTF("FoodNinja").writeByte(1).writeByte(2).build());
+            readUntilCmd(in, codec, (byte) -28);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("FoodNinja").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            // Eat starter Com nam (slot 2)
+            codec.writeToServer(out, Packet.builder(11).writeByte(2).build());
+            Packet foodEff = null;
+            for (int i = 0; i < 16; i++) {
+                Packet p = codec.readFromServer(in);
+                if (p.cmd() == -30) {
+                    DataInputStream er = p.reader();
+                    if (er.readByte() == -101) {
+                        foodEff = p;
+                        break;
+                    }
+                }
+            }
+            if (foodEff == null) throw new AssertionError("Expected -30/-101 AddEffect after eating food");
+            DataInputStream fr = foodEff.reader();
+            fr.readByte();
+            assertEq((byte) 0, fr.readByte(), "Com nam effId=0");
+        } finally {
+            server1.stop();
+            t1.join(1000);
+        }
+
+        // Verify saved JSON contains persisted food state
+        String savedJson = Files.readString(tempDir.resolve("saves/foodtester.json"));
+        if (!savedJson.contains("\"foodTemplateId\": 23") || !savedJson.contains("\"foodRemainingMs\"")) {
+            throw new AssertionError("Expected food buff fields persisted in save JSON, got: " + savedJson);
+        }
+
+        // Session 2 (fresh server instance reading from disk): verify food effect is re-sent on login
+        int port2;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port2 = ss.getLocalPort();
+        }
+        OfflineServer server2 = new OfflineServer(port2, tempDir);
+        Thread t2 = Thread.ofVirtual().start(() -> {
+            try {
+                server2.start();
+            } catch (Exception ignored) {
+            }
+        });
+        server2.awaitReady();
+        try (Socket s = new Socket("127.0.0.1", port2)) {
+            s.setSoTimeout(3000);
+            DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
+            XorCodec codec = new XorCodec();
+
+            codec.writeToServer(out, Packet.builder(XorCodec.CMD_HANDSHAKE_KEY).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("foodtester").writeUTF("pw").writeUTF("2.5.1").build());
+            readUntilCmd(in, codec, (byte) -29);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("FoodNinja").build());
+
+            Packet restoredFoodEff = null;
+            for (int i = 0; i < 24; i++) {
+                Packet p = codec.readFromServer(in);
+                if (p.cmd() == -30) {
+                    DataInputStream er = p.reader();
+                    if (er.readByte() == -101) {
+                        restoredFoodEff = p;
+                        break;
+                    }
+                }
+            }
+            if (restoredFoodEff == null) throw new AssertionError("Expected -30/-101 AddEffect restored on login");
+            DataInputStream rr = restoredFoodEff.reader();
+            rr.readByte(); // -101
+            assertEq((byte) 0, rr.readByte(), "Restored Com nam effId=0");
+            rr.readInt(); // timeSpentSec
+            int remMs = rr.readInt();
+            if (remMs <= 1_700_000 || remMs > 1_800_000) {
+                throw new AssertionError("Expected remaining food duration near 30 min, got " + remMs);
+            }
+        } finally {
+            server2.stop();
+            t2.join(1000);
+        }
+    }
+
+    private static void testDropBalanceQuestRateAndMobDifficulty() throws Exception {
+        Path realRules = Path.of("d:/Project/ninjaschool-offline/data/rules");
+        Path realData = Path.of("d:/Project/ninjaschool-offline/data");
+        nso.server.DropCatalog drops = new nso.server.DropCatalog(realRules);
+        nso.server.ItemCatalog items = Files.exists(realData.resolve("catalogs/updateItem.bin"))
+                ? new nso.server.ItemCatalog(Files.readAllBytes(realData.resolve("catalogs/updateItem.bin")), realRules)
+                : null;
+
+        nso.server.ZoneInstance.MobState lowNormal = new nso.server.ZoneInstance.MobState();
+        lowNormal.templateId = 1;
+        lowNormal.level = 5;
+        lowNormal.levelBoss = 0;
+        lowNormal.isBoss = false;
+
+        int emptyRolls = 0;
+        for (int i = 0; i < 300; i++) {
+            List<nso.server.DropCatalog.DropCandidate> res = drops.rollDrops(lowNormal, 1.0, items);
+            if (res.isEmpty()) {
+                emptyRolls++;
+            } else {
+                for (nso.server.DropCatalog.DropCandidate c : res) {
+                    if (c.templateId >= 2 && c.templateId <= 11) {
+                        throw new AssertionError("Lv5 normal mob must not drop stone > Da 2, got id=" + c.templateId);
+                    }
+                    if (c.templateId >= 700) {
+                        throw new AssertionError("Must not drop event/costume item id=" + c.templateId);
+                    }
+                }
+            }
+        }
+        if (emptyRolls == 0) {
+            throw new AssertionError("Expected normal mob to have non-drop rolls at dropMultiplier=1.0");
+        }
+
+        nso.server.ZoneInstance.MobState elite = new nso.server.ZoneInstance.MobState();
+        elite.templateId = 1;
+        elite.level = 20;
+        elite.levelBoss = 1;
+        assertEq(1.5, elite.getRankDamageMultiplier(), "Elite damage multiplier");
+        assertEq(6, elite.getRankDodgeBonus(), "Elite dodge bonus");
+        assertEq(0.75, elite.getRankCcDurationFactor(), "Elite CC factor");
+
+        nso.server.ZoneInstance.MobState chief = new nso.server.ZoneInstance.MobState();
+        chief.templateId = 1;
+        chief.level = 30;
+        chief.levelBoss = 2;
+        assertEq(2.0, chief.getRankDamageMultiplier(), "Chief damage multiplier");
+        assertEq(12, chief.getRankDodgeBonus(), "Chief dodge bonus");
+
+        nso.server.ZoneInstance.MobState boss = new nso.server.ZoneInstance.MobState();
+        boss.templateId = 1;
+        boss.level = 40;
+        boss.isBoss = true;
+        assertEq(2.5, boss.getRankDamageMultiplier(), "Boss damage multiplier");
+        assertEq(18, boss.getRankDodgeBonus(), "Boss dodge bonus");
+        assertEq(0.40, boss.getRankCcDurationFactor(), "Boss CC factor");
+
+        // Verify Lv5 normal mob aggros player during world tick
+        Path tempDir = Files.createTempDirectory("nso-aggro-lv5-");
+        setupMinimalData(tempDir);
+        Files.writeString(tempDir.resolve("data/zones/map_22.json"),
+                "{\"mapId\":22,\"mapName\":\"Lang Tone\",\"tileId\":22,\"bgId\":0,\"typeMap\":0,\"zoneId\":0,"
+                        + "\"spawnX\":200,\"spawnY\":240,\"portals\":[],\"npcs\":[],"
+                        + "\"mobs\":[{\"mobId\":0,\"templateId\":5,\"sys\":1,\"level\":5,\"hp\":500,\"maxHp\":500,\"x\":220,\"y\":240,\"status\":5}]}");
+        int port;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+        OfflineServer server = new OfflineServer(port, tempDir);
+        Thread t = Thread.ofVirtual().start(() -> {
+            try {
+                server.start();
+            } catch (Exception ignored) {
+            }
+        });
+        server.awaitReady();
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(3000);
+            DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
+            XorCodec codec = new XorCodec();
+            codec.writeToServer(out, Packet.builder(XorCodec.CMD_HANDSHAKE_KEY).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("aggrot").writeUTF("pw").writeUTF("2.5.1").build());
+            readUntilCmd(in, codec, (byte) -29);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-101).build());
+            readUntilCmd(in, codec, (byte) -28);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-125).writeUTF("AggroLow").writeByte(1).writeByte(2).build());
+            readUntilCmd(in, codec, (byte) -28);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("AggroLow").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            // Wait past 3000ms AGGRO_GRACE_MS and send move packet to trigger world tick
+            Thread.sleep(3100L);
+            codec.writeToServer(out, Packet.builder(1).writeShort(210).writeShort(240).build());
+            Packet mobHit = readUntilCmd(in, codec, (byte) -3);
+            DataInputStream mr = mobHit.reader();
+            assertEq((byte) 0, mr.readByte(), "Lv5 normal mob aggro mobId");
+            int dmg = mr.readInt();
+            if (dmg <= 0) {
+                throw new AssertionError("Expected Lv5 normal mob aggro damage > 0, got " + dmg);
+            }
+        } finally {
+            server.stop();
+            t.join(1000);
+        }
+    }
+
+    private static void testReviveAndReturnToTownCommands() throws Exception {
+        Path tempDir = Files.createTempDirectory("nso-revive-test-");
+        setupMinimalData(tempDir);
+
+        int port;
+        try (ServerSocket ss = new ServerSocket(0)) {
+            port = ss.getLocalPort();
+        }
+        OfflineServer server = new OfflineServer(port, tempDir);
+        Thread t = Thread.ofVirtual().start(() -> {
+            try {
+                server.start();
+            } catch (Exception ignored) {
+            }
+        });
+        server.awaitReady();
+        try (Socket s = new Socket("127.0.0.1", port)) {
+            s.setSoTimeout(3000);
+            DataInputStream in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
+            XorCodec codec = new XorCodec();
+
+            codec.writeToServer(out, Packet.builder(XorCodec.CMD_HANDSHAKE_KEY).build());
+            Packet keyPkt = codec.readFromServer(in);
+            DataInputStream kr = keyPkt.reader();
+            codec.activateFromRawKey(kr.readNBytes(kr.readUnsignedByte()));
+
+            codec.writeToServer(out, Packet.builder(-29).writeByte(-127).writeUTF("revivetester").writeUTF("pw").writeUTF("2.5.1").build());
+            readUntilCmd(in, codec, (byte) -29);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-101).build());
+            readUntilCmd(in, codec, (byte) -28);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-125).writeUTF("ReviveNinja").writeByte(1).writeByte(2).build());
+            readUntilCmd(in, codec, (byte) -28);
+            codec.writeToServer(out, Packet.builder(-28).writeByte(-126).writeUTF("ReviveNinja").build());
+            readUntilCmd(in, codec, (byte) -18);
+
+            // cmd -9: Return to town (no luong cost, sends enterZone cmd -18 then cmd -10 wake-up + currency/hp sync)
+            codec.writeToServer(out, Packet.builder(-9).build());
+            readUntilCmd(in, codec, (byte) -18);
+            assertEq((byte) -10, codec.readFromServer(in).cmd(), "return-to-town cmd -10");
+            assertEq((byte) -30, codec.readFromServer(in).cmd(), "return-to-town hp/mp sync");
+
+            // cmd -10: Revive at spot (deducts 1 luong, sends cmd 72 + currency sync + toast)
+            codec.writeToServer(out, Packet.builder(-10).build());
+            assertEq((byte) 72, codec.readFromServer(in).cmd(), "revive-at-spot cmd 72");
+            assertEq((byte) -30, codec.readFromServer(in).cmd(), "revive-at-spot currency sync");
+            Packet toast = codec.readFromServer(in);
+            assertEq((byte) -24, toast.cmd(), "revive-at-spot toast");
+            String msg = toast.reader().readUTF();
+            if (!msg.contains("Đã hồi sinh tại chỗ")) {
+                throw new AssertionError("Expected revive-at-spot toast, got: " + msg);
+            }
         } finally {
             server.stop();
             t.join(1000);

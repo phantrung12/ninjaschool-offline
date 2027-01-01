@@ -75,6 +75,10 @@ public final class ItemCatalog {
         public boolean isEquipment() {
             return type >= 0 && type <= 9;
         }
+
+        public boolean isStandardDropEquipment() {
+            return isEquipment() && id >= 94 && id < 700;
+        }
     }
 
     public static final class ShopEntry {
